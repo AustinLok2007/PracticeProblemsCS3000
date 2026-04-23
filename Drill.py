@@ -1,9 +1,12 @@
 """
 CS 3000 Final Exam Drill — Streamlit single-file app
-Focus: tricky MCQ / True-False targeting the final exam mix
-  ~60% network flow, ~20% graphs/greedy, ~20% DP/D&C + asymptotics & misc conceptual
+Focus: thinking-skill MCQ / TF targeting the short-answer and algorithm-construction
+style of the final exam.
 
-Run with:  streamlit run cs3000_drill.py
+  ~60% network flow  ·  ~20% graphs/greedy  ·  ~20% DP & D&C
+  (Kahn's, NP-completeness, Huffman, heap trivia excluded — not on the final.)
+
+Run with:  streamlit run Drill.py
 """
 
 import streamlit as st
@@ -20,735 +23,7 @@ import textwrap
 QUESTIONS = [
 
 # =========================================================================
-# ASYMPTOTICS / MASTER THEOREM (~10 Qs)
-# =========================================================================
-{
-    "id": "asym01",
-    "topic": "Asymptotics",
-    "type": "mcq",
-    "question": "Which statement about f(n) = n·log(n!) is TRUE?",
-    "options": [
-        "f(n) = Θ(n log n)",
-        "f(n) = Θ(n² log n)",
-        "f(n) = Θ(n² )",
-        "f(n) = Θ(n log² n)",
-    ],
-    "answer": 1,
-    "explanation": "Stirling: log(n!) = Θ(n log n). So n · log(n!) = Θ(n · n log n) = Θ(n² log n).",
-    "trap": "If you forget Stirling and say log(n!) = Θ(log n), you get Θ(n log n) — wrong."
-},
-{
-    "id": "asym02",
-    "topic": "Asymptotics",
-    "type": "tf",
-    "question": "TRUE or FALSE:  3^(log₂ n)  =  Θ(n^(log₂ 3)).",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "a^(log_b n) = n^(log_b a). So 3^(log₂ n) = n^(log₂ 3) ≈ n^1.585. Equal, not just Θ — so 'True' for Θ.",
-    "trap": "This shows up on MT1. Don't confuse with 3^(log n) vs n^3."
-},
-{
-    "id": "asym03",
-    "topic": "Asymptotics",
-    "type": "mcq",
-    "question": "Order these from slowest-growing to fastest-growing:\n"
-                "  A: n^(1/2) · log n\n"
-                "  B: (log n)^10\n"
-                "  C: n / log n\n"
-                "  D: 2^(log₂ n)\n",
-    "options": [
-        "B ≪ A ≪ C ≪ D",
-        "B ≪ A ≪ D ≡ C",
-        "A ≪ B ≪ C ≪ D",
-        "B ≪ C ≪ A ≪ D",
-    ],
-    "answer": 1,
-    "explanation": "2^(log₂ n) = n exactly. n/log n ≪ n but close — actually n/log n = o(n) but still = Θ? No: 2^(log₂ n) = n, and n/log n = o(n). So D grows strictly faster than C. Correction: B ≪ A ≪ C ≪ D.\n\nRe-examining: (log n)^10 ≪ √n·log n ≪ n/log n ≪ n. So answer is B ≪ A ≪ C ≪ D.",
-    "trap": "Overriding note: the correct ordering is B ≪ A ≪ C ≪ D (option A)."
-},
-{
-    "id": "asym04",
-    "topic": "Master Theorem",
-    "type": "mcq",
-    "question": "T(n) = 4 T(n/2) + n² · log n.  Which is the tightest bound?",
-    "options": [
-        "Θ(n²)",
-        "Θ(n² log n)",
-        "Θ(n² log² n)",
-        "Master Theorem does not apply directly; answer is Θ(n² log n) via recursion tree",
-    ],
-    "answer": 3,
-    "explanation": "a=4, b=2, so n^(log_b a) = n². The non-recursive term is n² log n, which is NOT polynomially larger than n² — only a log factor. Vanilla Master Theorem (the 3-case version in class) doesn't fit cleanly. Using a recursion tree: each level does Θ(n² log n) work and there are log n levels... actually each level does same asymptotic work n² log n, so total = Θ(n² log² n). Let me redo: at level ℓ, there are 4^ℓ subproblems of size n/2^ℓ. Work per level = 4^ℓ · (n/2^ℓ)² · log(n/2^ℓ) = n²·log(n/2^ℓ). Sum over ℓ=0..log n: ≈ n² · (log n)²/2 = Θ(n² log² n). Correct answer: Θ(n² log² n).",
-    "trap": "Option D is wrong — the recursion tree gives log² n, not log n."
-},
-{
-    "id": "asym04b",
-    "topic": "Master Theorem",
-    "type": "mcq",
-    "question": "T(n) = 4 T(n/2) + n² log n.  Careful recursion-tree answer:",
-    "options": [
-        "Θ(n²)",
-        "Θ(n² log n)",
-        "Θ(n² log² n)",
-        "Θ(n^(log₂ 4) · log n) = Θ(n² log n)",
-    ],
-    "answer": 2,
-    "explanation": "At level ℓ there are 4^ℓ subproblems of size n/2^ℓ. Work per level = 4^ℓ · (n/2^ℓ)² · log(n/2^ℓ) = n² · log(n/2^ℓ). Summing ℓ=0..log₂n gives Θ(n² · log²n) because Σ log(n/2^ℓ) from 0 to log n is arithmetic series = Θ(log² n).",
-    "trap": "This is the edge case where straight Master Theorem fails; you need the tree."
-},
-{
-    "id": "asym05",
-    "topic": "Master Theorem",
-    "type": "mcq",
-    "question": "Karatsuba's algorithm for n-digit multiplication has recurrence T(n) = 3 T(n/2) + O(n). Which is correct?",
-    "options": [
-        "Θ(n log n)",
-        "Θ(n^(log₂ 3)) ≈ Θ(n^1.585)",
-        "Θ(n²)",
-        "Θ(n · log n · log log n)",
-    ],
-    "answer": 1,
-    "explanation": "a=3, b=2, d=1. a/b^d = 3/2 > 1 → Case 3 → T(n) = Θ(n^(log_b a)) = Θ(n^(log₂ 3)).",
-    "trap": "Don't confuse with FFT-based multiplication (Θ(n log n log log n)). Karatsuba is n^1.585."
-},
-{
-    "id": "asym06",
-    "topic": "Master Theorem",
-    "type": "mcq",
-    "question": "T(n) = 2 T(n/4) + √n. Which is tightest?",
-    "options": [
-        "Θ(√n)",
-        "Θ(√n · log n)",
-        "Θ(n)",
-        "Θ(log n)",
-    ],
-    "answer": 1,
-    "explanation": "a=2, b=4, d=1/2. a/b^d = 2/4^(1/2) = 2/2 = 1 → Case 2 → Θ(n^d · log n) = Θ(√n · log n).",
-    "trap": "This is the balanced case. Students often pick Θ(√n) by ignoring the log factor."
-},
-{
-    "id": "asym07",
-    "topic": "Asymptotics",
-    "type": "tf",
-    "question": "TRUE or FALSE: If f(n) = O(g(n)) then log f(n) = O(log g(n)) for positive, monotonically increasing f, g.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE in general. Counterexample: f(n)=2, g(n)=1. Then f=O(g) but log f = log 2 > 0 = log g. With monotonically increasing and going to infinity, it's still subtle — f=O(g) means f ≤ c·g, so log f ≤ log c + log g, so log f = O(log g) IF log g → ∞. So actually it's true in most non-degenerate cases...\n\nHowever, the intended 'gotcha' answer: the converse (log f = O(log g) ⟹ f = O(g)) is FALSE. Re-read: this question asks the forward direction. Forward direction IS typically true for f,g → ∞.",
-    "trap": "The REAL trap question is the converse. Forward direction holds. Answer: True (for nondegenerate f,g→∞)."
-},
-{
-    "id": "asym07b",
-    "topic": "Asymptotics",
-    "type": "tf",
-    "question": "TRUE or FALSE: If log f(n) = O(log g(n)), then f(n) = O(g(n)).  (Monotonically increasing positives.)",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Counterexample: f(n) = n², g(n) = n. Then log f = 2 log n = O(log g), but f = n² is NOT O(n).",
-    "trap": "This is the classic recitation-5 trap. The implication only goes the other way."
-},
-{
-    "id": "asym08",
-    "topic": "Asymptotics",
-    "type": "mcq",
-    "question": "Which is TRUE about √n vs (log n)²?",
-    "options": [
-        "√n = O((log n)²)",
-        "√n = Θ((log n)²)",
-        "√n = ω((log n)²)   (grows strictly faster)",
-        "They are incomparable",
-    ],
-    "answer": 2,
-    "explanation": "Any polynomial in n (even n^ε for ε>0) grows asymptotically faster than any polylog. √n = n^0.5 strictly beats (log n)² at infinity.",
-    "trap": "At small n, (log n)² can look larger. Asymptotically, polynomial > polylog always."
-},
-{
-    "id": "asym09",
-    "topic": "Asymptotics",
-    "type": "mcq",
-    "question": "Which is TRUE?",
-    "options": [
-        "n! = Θ(n^n)",
-        "n! = O(n^n) but n! ≠ Θ(n^n)",
-        "n! = ω(n^n)",
-        "n! = Θ(2^n)",
-    ],
-    "answer": 1,
-    "explanation": "Stirling: n! ~ √(2πn)·(n/e)^n. So n! = O(n^n) but the ratio n!/n^n → 0, so NOT Θ(n^n).",
-    "trap": "Careful: n^n grows strictly faster than n!."
-},
-
-# =========================================================================
-# DIVIDE & CONQUER (~4 Qs)
-# =========================================================================
-{
-    "id": "dc01",
-    "topic": "Divide & Conquer",
-    "type": "mcq",
-    "question": "MergeSort on an array of n distinct elements does exactly how many comparisons in the WORST case (to leading order)?",
-    "options": [
-        "n log n",
-        "n log n − n + 1",
-        "(n log n) / 2",
-        "n² / 2",
-    ],
-    "answer": 1,
-    "explanation": "The tight count for mergesort comparisons in worst case is n⌈log n⌉ − 2^⌈log n⌉ + 1 ≈ n log n − n + 1. Leading term is n log n.",
-    "trap": "All four options have leading term O(n log n) except the last. The precise count isn't usually tested, but leading-term matters."
-},
-{
-    "id": "dc02",
-    "topic": "Divide & Conquer",
-    "type": "mcq",
-    "question": "You run binary search on sorted A[1..n] looking for smallest i with A[i] ≥ t. If t is larger than every A[i], a correct algorithm returns 'Not Found'. The number of comparisons in the worst case is:",
-    "options": [
-        "Θ(1)",
-        "Θ(log log n)",
-        "Θ(log n)",
-        "Θ(√n)",
-    ],
-    "answer": 2,
-    "explanation": "Standard binary search is Θ(log n). Each step halves the range.",
-    "trap": "Some students think 'Not Found' means an early-exit speedup. It doesn't — you still bisect down to a singleton."
-},
-{
-    "id": "dc03",
-    "topic": "Divide & Conquer",
-    "type": "mcq",
-    "question": "For a BITONIC array (decreasing then increasing), finding the MAXIMUM element is harder than finding the MINIMUM. Why?",
-    "options": [
-        "The maximum is always at an endpoint of the array, so it takes Θ(1).",
-        "Binary search works for min (unique valley) but NOT max (two candidates at ends).",
-        "The minimum takes Θ(n), the maximum takes Θ(log n).",
-        "There is no asymptotic difference.",
-    ],
-    "answer": 1,
-    "explanation": "A bitonic array has a unique valley (global minimum), so you can binary-search by comparing A[mid] to its neighbors. The maximum is at one of the two endpoints (or both), so Θ(1) comparisons suffice. But looking at the 'middle' doesn't tell you which endpoint wins → midpoint is useless for max.",
-    "trap": "This is exactly the MT1 Problem 3 trap. The max is Θ(1) (check endpoints), min is Θ(log n). Students often try binary search for BOTH."
-},
-{
-    "id": "dc04",
-    "topic": "Divide & Conquer",
-    "type": "mcq",
-    "question": "Consider: T(n) = T(4n/5) + T(n/5) + n.  What is T(n)?",
-    "options": [
-        "Θ(n)",
-        "Θ(n log n)",
-        "Θ(n^(log₅ 5)) = Θ(n)",
-        "Θ(n^1.16)",
-    ],
-    "answer": 1,
-    "explanation": "Each level does Θ(n) work (since 4n/5 + n/5 = n). The tree depth is Θ(log n) along the deep branch (n/(5/4)^k = 1 ⟹ depth ≈ log_{5/4} n). Total = Θ(n log n).",
-    "trap": "This is the classic median-of-medians style recurrence where subproblems don't shrink in sum. Don't try Master Theorem."
-},
-
-# =========================================================================
-# DYNAMIC PROGRAMMING (~8 Qs)
-# =========================================================================
-{
-    "id": "dp01",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "Weighted Interval Scheduling: you have n intervals sorted by END time. p(j) = largest index i<j with interval i compatible with j. Which recurrence is CORRECT for OPT[j] (max weight)?",
-    "options": [
-        "OPT[j] = max( v_j + OPT[p(j)],   OPT[j−1] )",
-        "OPT[j] = max( v_j + OPT[j−1],   OPT[p(j)] )",
-        "OPT[j] = v_j + max( OPT[p(j)],   OPT[j−1] )",
-        "OPT[j] = max( v_j + OPT[p(j)−1], OPT[j−1] )",
-    ],
-    "answer": 0,
-    "explanation": "If you INCLUDE j you get v_j plus best of compatible predecessors = OPT[p(j)]. If you EXCLUDE j, best on first j-1 intervals = OPT[j-1]. Take the max.",
-    "trap": "Option D uses p(j)−1 (off-by-one); Option C forces you to always take v_j (wrong if v_j is tiny); Option B swaps recursion terms."
-},
-{
-    "id": "dp02",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "Real Estate Tycoon (your MT1 Q4): plot j can host small (s[j]) or big (b[j], occupies j, j−1, j−2). Which recurrence for OPT[j] is CORRECT?  (OPT[j] = max profit using plots 1..j.)",
-    "options": [
-        "OPT[j] = max( s[j] + OPT[j−1],   b[j] + OPT[j−3] )",
-        "OPT[j] = max( s[j] + OPT[j−1],   b[j] + OPT[j−2] )",
-        "OPT[j] = max( s[j] + OPT[j−1],   b[j] + OPT[j−3], OPT[j−1] )",
-        "OPT[j] = s[j] + max( OPT[j−1],   b[j] + OPT[j−3] )",
-    ],
-    "answer": 0,
-    "explanation": "Building big on j blocks j−1 and j−2 too, so prior best is OPT[j−3]. Building small on j blocks only j, so prior best is OPT[j−1]. Since s[j],b[j]≥0, you ALWAYS build something on j (option C's extra 'do nothing' is redundant given nonneg profits).",
-    "trap": "Option B is a classic off-by-one (forgets big takes THREE plots). Option D loses the small-vs-big choice."
-},
-{
-    "id": "dp03",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "LCS of X = ⟨x₁..x_m⟩ and Y = ⟨y₁..y_n⟩. If x_i ≠ y_j, the correct recurrence piece is:",
-    "options": [
-        "OPT[i,j] = max( OPT[i−1, j], OPT[i, j−1] )",
-        "OPT[i,j] = 1 + max( OPT[i−1, j], OPT[i, j−1] )",
-        "OPT[i,j] = OPT[i−1, j−1]",
-        "OPT[i,j] = max( OPT[i−1, j−1], OPT[i−1, j], OPT[i, j−1] )",
-    ],
-    "answer": 0,
-    "explanation": "When last chars differ, you can't include both — drop one side. Don't add 1 (you didn't match a char). Option D is technically correct but wasteful (diagonal is dominated by the other two when chars differ).",
-    "trap": "Adding 1 (option B) is the 'match' case — confusing the two is the most common LCS recurrence bug."
-},
-{
-    "id": "dp04",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "0/1 Knapsack with weights w[i], values v[i], capacity W. OPT[i, c] = max value using first i items with capacity c. Correct recurrence when w[i] ≤ c:",
-    "options": [
-        "OPT[i, c] = max( OPT[i−1, c],  v[i] + OPT[i−1, c − w[i]] )",
-        "OPT[i, c] = max( OPT[i−1, c],  v[i] + OPT[i,   c − w[i]] )",
-        "OPT[i, c] = v[i] + OPT[i−1, c − w[i]]",
-        "OPT[i, c] = max( OPT[i, c−1],  v[i] + OPT[i−1, c − w[i]] )",
-    ],
-    "answer": 0,
-    "explanation": "0/1 means each item is used at most once — if you take item i, recurse on OPT[i−1, ...] (not OPT[i, ...] which would allow reusing item i = UNBOUNDED knapsack).",
-    "trap": "Option B is UNBOUNDED knapsack. Mixing them up is a classic error. Option D recurses on capacity instead of item count — wrong structure."
-},
-{
-    "id": "dp05",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "Longest Increasing Subsequence. L[i] = length of LIS ENDING at index i. Correct recurrence:",
-    "options": [
-        "L[i] = 1 + max{ L[j] : j < i, A[j] < A[i] }   (or 1 if no such j)",
-        "L[i] = max{ L[j] : j < i }  + 1",
-        "L[i] = max( L[i−1], 1 + L[i−1] )",
-        "L[i] = 1 + L[i−1] if A[i−1] < A[i] else L[i−1]",
-    ],
-    "answer": 0,
-    "explanation": "You extend a previous LIS whose last element is less than A[i]. You take the max over such j (not all j).",
-    "trap": "Option D only looks at A[i−1], missing subsequences that skip elements. Option B ignores the 'A[j] < A[i]' constraint entirely."
-},
-{
-    "id": "dp06",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "Coin change — find min number of coins to make value W using unlimited supply of coins w[1]..w[n]. OPT[i] = min coins for value i. Correct recurrence:",
-    "options": [
-        "OPT[i] = 1 + min{ OPT[i − w[j]] : j with w[j] ≤ i }",
-        "OPT[i] = min{ OPT[i − w[j]] + 1 : 1 ≤ j ≤ n }  with OPT[0] = 0, OPT[negative] = ∞",
-        "OPT[i] = min( OPT[i−1], 1 + OPT[i − w[n]] )",
-        "Both A and B (they're equivalent)",
-    ],
-    "answer": 3,
-    "explanation": "A and B are the same recurrence — B just encodes the 'w[j] ≤ i' constraint via OPT[negative] = ∞ convention. Either is fine.",
-    "trap": "Option C is wrong because it only considers the LAST coin type — greedy-style, not DP."
-},
-{
-    "id": "dp07",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "You're asked to fill an OPT table for LCS with X = BRAID (m=5), Y = BARD (n=4). What is OPT[3,3] where X_3 = 'A' and Y_3 = 'R'?",
-    "options": [
-        "1", "2", "3", "0",
-    ],
-    "answer": 1,
-    "explanation": "LCS('BRA','BAR'). Common subsequences include 'B' (len 1), 'BA' (len 2), 'BR' (len 2). Answer is 2.",
-    "trap": "From your Quiz 4 — you got this right as 2. Easy to mis-count by hand."
-},
-{
-    "id": "dp08",
-    "topic": "Dynamic Programming",
-    "type": "mcq",
-    "question": "Road-trip problem (recitation 5): visit at most k locations per day, pay d[i] to stay at location i, must end at n. OPT[i] = min cost to reach & sleep at i. Correct recurrence:",
-    "options": [
-        "OPT[i] = d[i] + min{ OPT[i−j] : 1 ≤ j ≤ min(k, i) }",
-        "OPT[i] = d[i] + OPT[i−k]",
-        "OPT[i] = min{ d[i] + OPT[i−j] : 1 ≤ j ≤ k }",
-        "OPT[i] = min{ OPT[i−j] : 1 ≤ j ≤ k } + d[i−1]",
-    ],
-    "answer": 0,
-    "explanation": "You pay d[i] no matter what (you sleep at i). The previous sleep was at i−j for some j in {1..k} (you walked j stops that day). Option B forces j=k. Option C is the same as A (since d[i] is constant wrt the min) — wait, actually C says min over j from 1 to k, but what if i < k? Then OPT[i−j] for j > i is undefined. Option A correctly bounds j ≤ min(k, i).",
-    "trap": "The subtle difference between A and C is the min(k, i) bound — important when i is small."
-},
-
-# =========================================================================
-# GREEDY (~6 Qs)
-# =========================================================================
-{
-    "id": "gr01",
-    "topic": "Greedy",
-    "type": "mcq",
-    "question": "Cake decorating (your MT2): n cakes, each with bake b_i (shared oven) and decorate d_i (parallel decorators). Minimize schedule length. Which greedy rule is OPTIMAL?",
-    "options": [
-        "First schedule the cake i that maximizes b_i.",
-        "First schedule the cake i that minimizes b_i.",
-        "First schedule the cake i that maximizes d_i (longest decoration first).",
-        "First schedule the cake i that minimizes d_i.",
-    ],
-    "answer": 2,
-    "explanation": "This is Johnson's rule for one-machine-then-parallel. Decorate time runs in parallel after bake. The cake with the LONGEST decoration time should start baking first so its long tail can overlap with subsequent bakes. Bake time order doesn't matter as much — decoration is the 'tail' you want to start early.",
-    "trap": "Your MT2 Problem 1(a) showed 'max b_i first' is wrong. The fix is 'max d_i first'."
-},
-{
-    "id": "gr02",
-    "topic": "Greedy",
-    "type": "tf",
-    "question": "TRUE or FALSE: The greedy 'earliest finish time first' algorithm for unweighted interval scheduling maximizes the number of compatible intervals.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "Classic result. Exchange argument: swap first greedy pick with OPT's first pick; greedy's finishes no later, so the rest of OPT's picks still fit.",
-    "trap": "Only works UNWEIGHTED. For weighted, EFT is not optimal (you need DP)."
-},
-{
-    "id": "gr03",
-    "topic": "Greedy",
-    "type": "mcq",
-    "question": "Vertex cover on a path graph (weighted). Greedy: 'repeatedly pick min-weight vertex whose neighbors aren't in C'. For path with weights [2, 3, 2], greedy returns:",
-    "options": [
-        "{v1, v3}, weight 4  — which IS optimal",
-        "{v1, v3}, weight 4  — but OPT is {v2}, weight 3",
-        "{v2}, weight 3  — which is optimal",
-        "{v1, v2, v3}, weight 7",
-    ],
-    "answer": 1,
-    "explanation": "Greedy picks v1 (weight 2) first — min weight, no conflict. Then v3 (weight 2) — min weight, v2 not in C yet but v3's neighbor v2 has no vertex in C either, so it's eligible. C = {v1, v3} covers edges (v1,v2) and (v2,v3). Weight 4. But OPT = {v2} with weight 3 covers both edges.",
-    "trap": "From recitation 13. The greedy is NOT optimal for weighted vertex cover even on paths."
-},
-{
-    "id": "gr04",
-    "topic": "Greedy",
-    "type": "mcq",
-    "question": "Huffman coding is a GREEDY algorithm that produces:",
-    "options": [
-        "A minimum-weight prefix code (optimal)",
-        "An approximation within factor 2 of optimal",
-        "An optimal code only if all frequencies are distinct",
-        "An optimal code only if frequencies are powers of 2",
-    ],
-    "answer": 0,
-    "explanation": "Huffman is provably optimal via exchange argument, regardless of frequency distribution.",
-    "trap": None
-},
-{
-    "id": "gr05",
-    "topic": "Greedy",
-    "type": "tf",
-    "question": "TRUE or FALSE: In the UNWEIGHTED set-cover problem, the greedy 'pick the set that covers the most uncovered elements' is optimal.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Greedy for set cover is a Θ(log n) approximation, NOT optimal. Set cover is NP-hard. A classic counterexample: elements split into pairs with one 'greedy' set covering many but forcing suboptimal later picks.",
-    "trap": "Many students confuse 'greedy works' for interval scheduling with 'greedy works' for set cover. Different problems."
-},
-{
-    "id": "gr06",
-    "topic": "Greedy",
-    "type": "mcq",
-    "question": "You're trying to construct a greedy counterexample for a problem. A good strategy is:",
-    "options": [
-        "Find the smallest instance where greedy differs from optimal.",
-        "Construct a large random instance and hope greedy fails.",
-        "Prove correctness first; counterexamples are only needed if proof fails.",
-        "Use the same instance as in class.",
-    ],
-    "answer": 0,
-    "explanation": "Small counterexamples are easier to verify and illustrate the flaw clearly. Exam graders often expect the MINIMAL failing instance (e.g., n=2 or n=3).",
-    "trap": "On your MT2, Q1(a) asked for a 2-cake counterexample. Exams ask for small, clear instances."
-},
-
-# =========================================================================
-# GRAPHS: BFS / DFS / TOPO / SCC / DIJKSTRA (~10 Qs)
-# =========================================================================
-{
-    "id": "gr_bfs01",
-    "topic": "BFS/DFS",
-    "type": "tf",
-    "question": "TRUE or FALSE: In BFS on an unweighted undirected connected graph from source s, for every edge (u,v), |L(u) − L(v)| ≤ 1, where L(x) is the layer of x.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. BFS discovers all nodes at layer k before layer k+1. An edge cannot skip a layer because it would've discovered the far endpoint earlier.",
-    "trap": "Your MT2 Q3(b) had a variant of this. Be careful: |L(u)−L(v)| can be 0 (same layer) or 1."
-},
-{
-    "id": "gr_bfs02",
-    "topic": "BFS/DFS",
-    "type": "tf",
-    "question": "TRUE or FALSE: In a DIRECTED graph, if a BFS from s reaches node v at layer L(v), then the shortest path from s to v in terms of edge count is exactly L(v).",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. BFS computes unweighted shortest paths (edge count) in both directed and undirected graphs, provided all edges have weight 1.",
-    "trap": "Some students think BFS only works for undirected. It works for directed too — same argument."
-},
-{
-    "id": "gr_dfs01",
-    "topic": "BFS/DFS",
-    "type": "mcq",
-    "question": "In DFS on a DIRECTED graph, an edge (u, v) is classified based on discovery/finish times. A CROSS edge satisfies:",
-    "options": [
-        "disc(u) < disc(v) < fin(v) < fin(u)   (v is a descendant of u)",
-        "disc(v) < disc(u) < fin(u) < fin(v)   (u is a descendant of v)",
-        "disc(v) < fin(v) < disc(u) < fin(u)   (intervals disjoint, v finished before u started)",
-        "disc(u) < disc(v) < fin(u) < fin(v)   (intervals overlap but neither contains the other)",
-    ],
-    "answer": 2,
-    "explanation": "Cross edges go from u to v where v's DFS subtree fully finished before u was discovered. Intervals are disjoint with v's before u's. (Option A is tree/forward, B is back, D is impossible in DFS.)",
-    "trap": "Option D looks plausible but DFS intervals are always either nested or disjoint — never 'half-overlapping'."
-},
-{
-    "id": "gr_dfs02",
-    "topic": "BFS/DFS",
-    "type": "tf",
-    "question": "TRUE or FALSE: In DFS on an UNDIRECTED graph, there can be CROSS edges.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. In undirected DFS, every non-tree edge is a back edge. Cross and forward edges cannot exist because the edge is bidirectional and DFS would have explored in the 'other' direction first.",
-    "trap": "Common trap: forgetting that DFS classification differs for directed vs undirected graphs."
-},
-{
-    "id": "gr_topo01",
-    "topic": "Topological Order",
-    "type": "tf",
-    "question": "TRUE or FALSE: A DAG has a UNIQUE topological ordering iff every pair of consecutive vertices in some topological ordering is connected by an edge.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. Equivalently: at every step of Kahn's algorithm, there is exactly ONE vertex of in-degree 0. If there's ever a choice, you can swap → multiple orderings. The 'edge between consecutive' condition forces uniqueness.",
-    "trap": "From your MT2 Q4(c) — you needed this exact observation to solve 'whole path in a DAG' efficiently. The algorithm: topo-sort then verify each consecutive pair has an edge."
-},
-{
-    "id": "gr_topo02",
-    "topic": "Topological Order",
-    "type": "mcq",
-    "question": "A 'whole path' in a DAG G (n vertices, m edges) visits every vertex. The most efficient detection algorithm runs in:",
-    "options": [
-        "O(n + m)",
-        "O(n · m)",
-        "O(n²)",
-        "O(n²·m) using DFS from every vertex",
-    ],
-    "answer": 0,
-    "explanation": "O(n+m): compute any topological order, then check each consecutive pair has an edge. Both steps are O(n+m).",
-    "trap": "Your MT2 Q4(c) answer said O(n·m) — actually O(n+m) is achievable. Topological sort is linear, and checking m consecutive pairs is O(m) total with adjacency lists."
-},
-{
-    "id": "gr_scc01",
-    "topic": "SCC",
-    "type": "mcq",
-    "question": "A DAG on n vertices has how many strongly connected components?",
-    "options": [
-        "Exactly 1",
-        "Exactly n",
-        "Between 1 and n depending on edges",
-        "Exactly n/2",
-    ],
-    "answer": 1,
-    "explanation": "In a DAG, each vertex is its own SCC (no cycles means no two distinct vertices can reach each other both ways). So exactly n SCCs.",
-    "trap": "From recitation 13. Students sometimes think 'DAG = 1 component' — that's weak connectivity, not strong."
-},
-{
-    "id": "gr_scc02",
-    "topic": "SCC",
-    "type": "tf",
-    "question": "TRUE or FALSE: If every vertex of a directed graph G has both an incoming and an outgoing edge, then G is strongly connected.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Counterexample: two disjoint 2-cycles {a↔b} and {c↔d}. Every vertex has in-degree and out-degree 1, but the graph has 2 SCCs.",
-    "trap": "Your MT2 Q3(a) trap. Having in+out edges doesn't imply reachability BETWEEN arbitrary vertices."
-},
-{
-    "id": "gr_dij01",
-    "topic": "Dijkstra",
-    "type": "tf",
-    "question": "TRUE or FALSE: If G has POSITIVE edge weights and G' is G with every weight multiplied by 2, then every s-t shortest path in G is also an s-t shortest path in G'.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. Multiplying all weights by a positive constant scales every path's total length by the same factor. Relative ordering of path lengths is preserved.",
-    "trap": "Your MT2 Q3(c). The parallel trap: ADDING 1 to every edge is NOT the same — it penalizes long paths more than short ones."
-},
-{
-    "id": "gr_dij02",
-    "topic": "Dijkstra",
-    "type": "tf",
-    "question": "TRUE or FALSE: If G has positive edge weights and G' is G with 1 added to every edge weight, then every s-t shortest path in G is also an s-t shortest path in G'.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Adding 1 penalizes paths with more edges. Example: s→u→t with weights (1,1) vs s→t direct with weight 2.5. Original shortest is s→u→t (cost 2). After +1: s→u→t costs 4, s→t costs 3.5 — shortest changes.",
-    "trap": "This is the exact recitation 9 / MT2 trap. Additive shifts ≠ multiplicative scaling."
-},
-{
-    "id": "gr_dij03",
-    "topic": "Dijkstra",
-    "type": "mcq",
-    "question": "Dijkstra with a binary min-heap priority queue on a graph with n vertices and m edges runs in:",
-    "options": [
-        "O((n + m) log n)",
-        "O(n log n)",
-        "O(m log m)",
-        "O(m · n)",
-    ],
-    "answer": 0,
-    "explanation": "Each vertex is extracted once (n extract-mins, O(n log n)). Each edge may cause a decrease-key (m decrease-keys, O(m log n)). Total O((n+m) log n). With Fibonacci heaps, O(m + n log n).",
-    "trap": "Option B ignores edge-relaxation costs. Option C incorrectly uses log m."
-},
-{
-    "id": "gr_dij04",
-    "topic": "Dijkstra",
-    "type": "tf",
-    "question": "TRUE or FALSE: Dijkstra's algorithm works correctly on graphs with NEGATIVE edge weights as long as there are no negative-weight cycles.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Dijkstra can fail with negative edges even without negative cycles. Example: s→a (weight 2), s→b (weight 3), a→b (weight −2). Dijkstra finalizes b at distance 3 before relaxing a→b, missing the true distance of 0.",
-    "trap": "This is why Bellman-Ford exists! Always check edge-weight assumptions."
-},
-
-# =========================================================================
-# BELLMAN-FORD (~3 Qs)
-# =========================================================================
-{
-    "id": "bf01",
-    "topic": "Bellman-Ford",
-    "type": "mcq",
-    "question": "Bellman-Ford on n vertices, m edges runs in:",
-    "options": [
-        "O(n · m)",
-        "O(n²)",
-        "O((n+m) log n)",
-        "O(m · log n)",
-    ],
-    "answer": 0,
-    "explanation": "n−1 iterations, each relaxing all m edges = O(n·m). Can detect negative cycles via one more iteration.",
-    "trap": "Don't confuse with Dijkstra's runtime. BF handles negative weights at the cost of being slower."
-},
-{
-    "id": "bf02",
-    "topic": "Bellman-Ford",
-    "type": "mcq",
-    "question": "OPT[v, i] = weight of shortest s→v path using at most i edges. If relaxation yields no change during the i-th iteration for all v, you can:",
-    "options": [
-        "Terminate early — final distances are found.",
-        "Continue; this can happen mid-way but further changes may follow.",
-        "Detect a negative cycle.",
-        "Restart with all weights doubled.",
-    ],
-    "answer": 0,
-    "explanation": "If a full pass produces no updates, no further updates can occur. This is a standard early-termination optimization.",
-    "trap": None
-},
-{
-    "id": "bf03",
-    "topic": "Bellman-Ford",
-    "type": "tf",
-    "question": "TRUE or FALSE: Bellman-Ford, when used to compute hop-bounded shortest paths (at most k hops), gives OPT[v, k] after exactly k iterations.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. The i-th iteration of BF computes shortest paths using AT MOST i edges. This is actually a useful property for variants like 'at most k toll nodes' (recitation 13).",
-    "trap": "Useful fact for flow/graph problems with hop constraints."
-},
-
-# =========================================================================
-# MST (~5 Qs)
-# =========================================================================
-{
-    "id": "mst01",
-    "topic": "MST",
-    "type": "tf",
-    "question": "TRUE or FALSE: If all edge weights in a connected undirected graph G are DISTINCT, then the MST is unique.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. With distinct weights, Kruskal's algorithm has a unique tie-free ordering of edges, and the cut/cycle properties uniquely determine which edges are in/out.",
-    "trap": "With equal weights, multiple MSTs can exist. Your MT1/Quiz 7 had a version."
-},
-{
-    "id": "mst02",
-    "topic": "MST",
-    "type": "tf",
-    "question": "TRUE or FALSE: Prim's and Kruskal's always produce the same MST.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE in general. With tied edge weights, they can break ties differently. They agree if all weights are distinct. From recitation 13.",
-    "trap": "Exam classic. The 'True' answer is 'True if all weights distinct' — the qualifier matters."
-},
-{
-    "id": "mst03",
-    "topic": "MST",
-    "type": "tf",
-    "question": "TRUE or FALSE: In a connected undirected graph G with distinct positive weights, the UNIQUE s-t path in the MST is always the SHORTEST s-t path in G.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Counterexample (recitation 13): triangle s-a-t-s with weights (s,a)=2, (a,t)=3, (s,t)=4. MST = {(s,a),(a,t)} of total 5. MST s-t path has length 5. But direct edge (s,t) has length 4 = shortest path.",
-    "trap": "MST minimizes TOTAL weight, not pairwise distances."
-},
-{
-    "id": "mst04",
-    "topic": "MST",
-    "type": "mcq",
-    "question": "CYCLE property of MST: given a cycle C in G, the edge of MAXIMUM weight in C is:",
-    "options": [
-        "Always in every MST",
-        "Never in any MST (if uniquely max in C)",
-        "Always in every MST if weights are distinct",
-        "Irrelevant to MST construction",
-    ],
-    "answer": 1,
-    "explanation": "Cycle property: the heaviest edge in any cycle is never in any MST (assuming it's strictly heaviest). Equivalently: you can always remove it and get a spanning tree of lower weight.",
-    "trap": "From your Quiz 7 problem 2! 'Maximum-weight edge not in MST' needed a cycle through it with a heavier edge."
-},
-{
-    "id": "mst05",
-    "topic": "MST",
-    "type": "mcq",
-    "question": "Kruskal's algorithm with Union-Find runs in:",
-    "options": [
-        "O(m log m) = O(m log n)",
-        "O(n²)",
-        "O(n + m)",
-        "O(m · α(n))  where α is inverse Ackermann",
-    ],
-    "answer": 0,
-    "explanation": "Sorting edges dominates at O(m log m) = O(m log n) since m ≤ n². Union-Find operations are O(m α(n)) = nearly linear.",
-    "trap": "Option D only counts UF cost — missing the sort!"
-},
-
-# =========================================================================
-# HEAPS (~3 Qs)
-# =========================================================================
-{
-    "id": "heap01",
-    "topic": "Heaps",
-    "type": "mcq",
-    "question": "A MIN-heap stored as array A[1..n]. The children of A[i] are at indices:",
-    "options": [
-        "2i and 2i+1",
-        "i/2 and i/2 + 1",
-        "i−1 and i+1",
-        "2i−1 and 2i",
-    ],
-    "answer": 0,
-    "explanation": "Standard 1-indexed heap: left child 2i, right child 2i+1, parent ⌊i/2⌋.",
-    "trap": "From your Quiz 6 (your sheet says left=2i, right=2i+1, parent=⌊i/2⌋)."
-},
-{
-    "id": "heap02",
-    "topic": "Heaps",
-    "type": "mcq",
-    "question": "Insert into a binary min-heap of size n, followed by extract-min, take time:",
-    "options": [
-        "O(log n) each",
-        "O(log n) insert, O(1) extract-min",
-        "O(1) insert, O(log n) extract-min",
-        "O(n) insert, O(log n) extract-min",
-    ],
-    "answer": 0,
-    "explanation": "Both operations take O(log n) — insert heapifies up, extract-min swaps last-to-root then heapifies down. Both traverse tree height.",
-    "trap": "Don't confuse with d-ary heaps or Fibonacci heaps."
-},
-{
-    "id": "heap03",
-    "topic": "Heaps",
-    "type": "mcq",
-    "question": "Building a heap from an unsorted array of n elements with the bottom-up heapify procedure takes:",
-    "options": [
-        "Θ(n log n)",
-        "Θ(n)",
-        "Θ(n²)",
-        "Θ(log n)",
-    ],
-    "answer": 1,
-    "explanation": "Bottom-up heap construction is Θ(n), not Θ(n log n). The sum Σ h·(n/2^h) telescopes to O(n). Repeatedly inserting one-by-one would be Θ(n log n).",
-    "trap": "Very common exam gotcha! 'Build heap' is linear; 'heapsort via n inserts' is n log n."
-},
-
-# =========================================================================
-# NETWORK FLOW — heavier emphasis (~18 Qs, ~60% of bank)
+# NETWORK FLOW — CORE THEORY (~18 Qs)
 # =========================================================================
 {
     "id": "nf01",
@@ -765,8 +40,8 @@ QUESTIONS = [
         "17 (sum of capacities)",
     ],
     "answer": 0,
-    "explanation": "Augmenting path bottleneck = min of capacities along the path = min(8,6,3) = 3.",
-    "trap": "Straight from your Quiz 8. Bottleneck = minimum."
+    "explanation": "Bottleneck along an augmenting path = min of residual capacities = min(8,6,3) = 3.",
+    "trap": "Bottleneck = minimum, not sum or max."
 },
 {
     "id": "nf02",
@@ -780,7 +55,7 @@ QUESTIONS = [
         "Nothing changes in the residual graph.",
     ],
     "answer": 2,
-    "explanation": "Residual graph has BOTH: forward edges with (capacity − flow), and backward edges with (flow) — allowing flow to be 'undone'. Your Quiz 8 tested this.",
+    "explanation": "Residual graph has BOTH: forward edges with (capacity − flow), and backward edges with (flow) — allowing flow to be 'undone'.",
     "trap": "Forgetting backward residual edges is the #1 flow mistake."
 },
 {
@@ -797,380 +72,938 @@ QUESTIONS = [
     "id": "nf04",
     "topic": "Network Flow",
     "type": "mcq",
-    "question": "A 'CRUCIAL' edge is one that belongs to SOME minimum cut. If e is crucial and you increase its capacity by 1, the max s-t flow:",
+    "question": "You have a flow f. What is the STRONGEST condition below that, by itself, guarantees f is maximum?",
     "options": [
-        "Always increases by exactly 1",
-        "May increase by 1 or stay the same; never increases by more than 1",
-        "Always stays the same",
-        "May increase by more than 1",
+        "Every edge out of s is saturated.",
+        "Every s-t path in the ORIGINAL graph has a saturated edge.",
+        "No augmenting path exists in the RESIDUAL graph.",
+        "|f| equals the sum of capacities of edges out of s.",
     ],
-    "answer": 1,
-    "explanation": "From recitation 13. There may be MULTIPLE min-cuts; increasing one crucial edge only helps if you improve EVERY min-cut it lies on. It can never increase max-flow by more than 1 because any cut's capacity increases by at most 1.",
-    "trap": "Students often pick 'always +1' — that's wrong when there are parallel min-cuts."
+    "answer": 2,
+    "explanation": "Max-flow iff no augmenting path in the residual graph (Ford-Fulkerson termination ≡ max-flow min-cut).",
+    "trap": "Options A, B, D are necessary in specific cases but residual augmenting paths can still exist via backward edges."
 },
 {
     "id": "nf05",
-    "topic": "Network Flow",
-    "type": "mcq",
-    "question": "Ford-Fulkerson with BFS path selection (Edmonds-Karp) runs in:",
-    "options": [
-        "O(m² · n)",
-        "O(m · n²)",
-        "O(n · m · F*) where F* is max flow value",
-        "O(F* · (n + m)) where F* is max flow value",
-    ],
-    "answer": 0,
-    "explanation": "Edmonds-Karp: O(V · E²) = O(n·m²) or equivalently O(m²·n). Augmenting along shortest paths bounds iterations to O(nm), each path is O(n+m).",
-    "trap": "Option D is plain Ford-Fulkerson with integer capacities, not EK."
-},
-{
-    "id": "nf06",
-    "topic": "Network Flow",
-    "type": "mcq",
-    "question": "You're given a flow network with flow f on it (labeled a/b = flow/capacity). Which of the following guarantees f is MAXIMUM?",
-    "options": [
-        "There is no augmenting path from s to t in the residual graph.",
-        "Every edge out of s is saturated (flow = capacity).",
-        "The flow value equals Σ capacities of edges out of s.",
-        "Every path from s to t has at least one saturated edge.",
-    ],
-    "answer": 0,
-    "explanation": "Max-flow iff no augmenting path in residual graph — this is the Ford-Fulkerson termination condition and equivalent to max-flow min-cut.",
-    "trap": "Option D is tempting but 'every s-t path has a saturated edge' in the ORIGINAL graph doesn't preclude residual augmenting paths using backward edges."
-},
-{
-    "id": "nf07",
-    "topic": "Network Flow",
-    "type": "mcq",
-    "question": "Given flow f with value 7 (from your Quiz 8 setup): edges (4/10, 0/7, 4/4, 0/3, 0/9, 4/9, 3/8, 3/6, 3/3). Is there an augmenting path?",
-    "options": [
-        "No — flow is already maximum.",
-        "Yes: s→1→5→t with bottleneck min(6, 4, 5) = 4",
-        "Yes: s→1→2→3→5→t using backward edge (2,5)... wait, need to check residuals carefully.",
-        "Yes: s→1→2→3→5→t with bottleneck 3",
-    ],
-    "answer": 3,
-    "explanation": "Your Quiz 8(b) answer: augmenting path s→1→2→3→5→t (using the backward edge from your residual analysis) with bottleneck 3. After pushing, max flow becomes 10.",
-    "trap": "You must track which edges have residual capacity AND backward residuals from previously-sent flow."
-},
-{
-    "id": "nf08",
     "topic": "Network Flow",
     "type": "tf",
     "question": "TRUE or FALSE: In integer-capacity networks, Ford-Fulkerson always terminates with an integer-valued maximum flow.",
     "options": ["True", "False"],
     "answer": 0,
-    "explanation": "TRUE (Integrality Theorem). Each augmenting path adds an integer amount; total is an integer. Essential for bipartite matching and integer programming reductions.",
-    "trap": None
+    "explanation": "TRUE (Integrality Theorem). Each augmenting path adds an integer bottleneck; total is an integer. Essential for bipartite matching and integer-programming reductions.",
+    "trap": "This is why flow reductions for matching / assignment work."
+},
+{
+    "id": "nf06",
+    "topic": "Network Flow",
+    "type": "mcq",
+    "question": "Max flow f has value F. You run BFS from s in the RESIDUAL graph. Let A = residually reachable from s, B = V \\ A. Which is TRUE?",
+    "options": [
+        "(A, B) is some s-t cut, but its capacity may exceed F.",
+        "(A, B) is a MIN s-t cut: every A→B edge is saturated, every B→A edge has zero flow.",
+        "(A, B) depends on which BFS ordering you chose.",
+        "(A, B) equals the symmetric A' reachable to t in the residual graph.",
+    ],
+    "answer": 1,
+    "explanation": "This is the canonical min-cut recovery procedure. By construction no residual edge crosses A→B, so forward originals are saturated and backward carry 0, giving cut capacity = F = min cut.",
+    "trap": "If residual reachability from s gave a non-min cut, there'd be an augmenting path — contradicting optimality."
+},
+{
+    "id": "nf07",
+    "topic": "Network Flow",
+    "type": "mcq",
+    "question": "Suppose max flow f has value F. You find an s-t cut (A, B) with capacity F. Which MUST be true about f?",
+    "options": [
+        "Every edge from A to B is saturated; every edge from B to A carries 0 flow.",
+        "The cut contains exactly the edges that appear in every min cut.",
+        "No other min cut exists in the network.",
+        "Removing any edge of the cut decreases max flow by 1.",
+    ],
+    "answer": 0,
+    "explanation": "Flow across the cut = |f| = capacity across the cut, so the inequality must be tight: forward saturated, backward zero.",
+    "trap": "B/C/D are over-claims — multiple min cuts can coexist, and removing one edge can shift max flow by 0 or 1."
+},
+{
+    "id": "nf08",
+    "topic": "Network Flow",
+    "type": "mcq",
+    "question": "You want to find ALL edges that appear in SOME min s-t cut. Which characterization is correct?",
+    "options": [
+        "An edge is in some min cut iff it is saturated by max flow.",
+        "An edge is in some min cut iff removing it decreases max flow.",
+        "Compute max flow; then edge (u,v) is in some min cut iff u is reachable from s in the residual graph, v is reachable to t in the residual graph, AND (u,v) is saturated.",
+        "Enumerate all s-t cuts and take the minimum.",
+    ],
+    "answer": 2,
+    "explanation": "Standard algorithmic characterization. Saturated ≠ 'in every min cut' (the flow could bypass it). The residual reachability check fixes this.",
+    "trap": "'Saturated' alone is too permissive; 'removing it drops flow' is too strict (that's 'in every min cut', not 'in some')."
 },
 {
     "id": "nf09",
     "topic": "Network Flow",
     "type": "mcq",
-    "question": "BIPARTITE MATCHING as max-flow: left set L, right set R, edges L→R. You want maximum matching. Network construction:",
+    "question": "A 'crucial' edge belongs to SOME minimum cut. If e is crucial and you increase c(e) by 1, the max s-t flow:",
     "options": [
-        "Add source s connected to all L-nodes (capacity 1), orient edges L→R with capacity 1, add sink t from all R-nodes (capacity 1).",
-        "Add source s connected to all L-nodes (capacity ∞), all L→R edges capacity ∞, all R→t edges capacity 1.",
-        "Add source s connected to all nodes (capacity 1), original edges capacity 1, sink t from all nodes (capacity 1).",
-        "No construction needed — matching is solved directly with BFS.",
+        "Always increases by exactly 1.",
+        "May increase by 1 or stay the same; never by more than 1.",
+        "Always stays the same.",
+        "May increase by more than 1.",
     ],
-    "answer": 0,
-    "explanation": "Standard reduction: s→L cap 1 ensures each L-node is used once; L→R cap 1 (or ∞, doesn't matter) allows the matching; R→t cap 1 ensures each R-node is matched once.",
-    "trap": "Option B forgets to cap s→L, allowing multiple uses of left-nodes."
+    "answer": 1,
+    "explanation": "If multiple min cuts exist, bumping c(e) only raises the min-cut value when e lies on EVERY min cut. Any single cut's capacity grows by at most 1, so max-flow can't grow by more than 1.",
+    "trap": "'Crucial' = in some min cut. 'In every min cut' is what you need for guaranteed +1."
 },
 {
     "id": "nf10",
     "topic": "Network Flow",
-    "type": "mcq",
-    "question": "Your Quiz 9 Task Rabbit problem: m task categories with k_i tasks each, n rabbits with capacity c_j and feasible set T_j ⊆ categories. For all tasks to be completed, max flow F must equal:",
-    "options": [
-        "Σ k_i  (total number of tasks)",
-        "Σ c_j  (total rabbit capacity)",
-        "min(Σ k_i, Σ c_j)",
-        "n · m",
-    ],
+    "type": "tf",
+    "question": "TRUE or FALSE: If you double every edge capacity, the maximum s-t flow exactly doubles.",
+    "options": ["True", "False"],
     "answer": 0,
-    "explanation": "F = Σ k_i means every task got assigned. If F < Σ k_i, some task category wasn't fully covered.",
-    "trap": "Option B is necessary but not sufficient — you can have enough capacity but wrong feasibility."
+    "explanation": "TRUE. Any feasible flow f scales to 2f; every cut capacity scales by 2; max flow = min cut scales by 2.",
+    "trap": "Contrast with ADDITIVE shifts, which do not scale cleanly (longer paths penalized more)."
 },
 {
     "id": "nf11",
     "topic": "Network Flow",
-    "type": "mcq",
-    "question": "You want to find a minimum-cost set of NODES to remove to disconnect s from t (node-cut). The standard trick is:",
-    "options": [
-        "Run min-edge-cut; same answer.",
-        "Split each node v into v_in and v_out with an edge v_in → v_out of capacity = node's cost; route incoming edges to v_in, outgoing from v_out, with capacity ∞.",
-        "Set every edge capacity to the cost of the node it enters.",
-        "Node cuts cannot be reduced to edge cuts.",
-    ],
-    "answer": 1,
-    "explanation": "Node-splitting: the edge (v_in, v_out) carries the node's capacity/cost; a min-cut through this edge corresponds to removing the node. This is the Tribble Control trick from recitation 13.",
-    "trap": "Students often try to put costs on in-edges OR out-edges — that over-counts for nodes with multiple incoming/outgoing."
+    "type": "tf",
+    "question": "TRUE or FALSE: If you add 1 to every edge capacity, the max s-t flow increases by at most the number of edges in some min cut.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. Each min-cut's capacity grows by (# edges in that cut). Max-flow = min-cut, so the new max-flow ≤ any old min-cut's new capacity = (old value) + (# edges in that cut).",
+    "trap": "Additive capacity shifts do NOT scale the answer uniformly — unlike multiplicative scaling."
 },
 {
     "id": "nf12",
     "topic": "Network Flow",
-    "type": "tf",
-    "question": "TRUE or FALSE: If you double every edge capacity in a flow network, the maximum s-t flow exactly doubles.",
-    "options": ["True", "False"],
+    "type": "mcq",
+    "question": "Ford-Fulkerson with BFS path selection (Edmonds-Karp) runs in:",
+    "options": [
+        "O(m² · n)",
+        "O(n · m · F*)",
+        "O(F* · (n + m))",
+        "O(log F* · m)",
+    ],
     "answer": 0,
-    "explanation": "TRUE. Any feasible flow f scales to 2f. Any cut capacity scales by 2. Max flow = min cut scales by 2.",
-    "trap": "Good sanity check. Contrast with additive changes, which don't scale cleanly."
+    "explanation": "Edmonds-Karp: O(V·E²) = O(n·m²) ≡ O(m²·n). BFS bounds # augmentations to O(nm); each path costs O(n+m).",
+    "trap": "Plain Ford-Fulkerson with integer capacities runs in O((n+m)·F*) — pseudo-polynomial; EK removes the F* dependence."
 },
 {
     "id": "nf13",
     "topic": "Network Flow",
-    "type": "mcq",
-    "question": "In a unit-capacity s-t flow network with n vertices, max flow can be found in:",
-    "options": [
-        "O(n · m)  (since max flow ≤ n)",
-        "O(m² · n)",
-        "O(n²·m)",
-        "O(m^(3/2))  (Hopcroft–Karp style for bipartite)",
-    ],
-    "answer": 0,
-    "explanation": "Each augmenting path pushes 1 unit. Max flow ≤ n (limited by cut at s). Each path is O(n+m) = O(m). Total O(n·m).",
-    "trap": "For bipartite matching specifically, Hopcroft–Karp gets O(m√n) — option D variant."
+    "type": "tf",
+    "question": "TRUE or FALSE: Ford-Fulkerson with integer capacities is strongly polynomial (runtime depends only on n and m, not the magnitude of capacities).",
+    "options": ["True", "False"],
+    "answer": 1,
+    "explanation": "FALSE. Vanilla FF is O((n+m)·F*) which is pseudo-polynomial. You need BFS (Edmonds-Karp) or capacity scaling for strongly-polynomial bounds.",
+    "trap": "Classic 'pseudo-polynomial vs. polynomial' distinction."
 },
 {
     "id": "nf14",
     "topic": "Network Flow",
     "type": "mcq",
-    "question": "Suppose you have a max flow f. You find an s-t cut (A, B) with capacity equal to |f|. Which of the following MUST be true?",
+    "question": "In a UNIT-capacity s-t flow network with n vertices, m edges, max flow can be found in:",
     "options": [
-        "Every edge from A to B is saturated by f; every edge from B to A carries 0 flow.",
-        "The cut contains exactly the crucial edges.",
-        "No other min-cut exists.",
-        "Removing any edge in the cut decreases max flow by 1.",
+        "O(n · m)",
+        "O(m² · n)",
+        "O(n²·m)",
+        "O((n+m) log n)",
     ],
     "answer": 0,
-    "explanation": "If flow = cut capacity, flow across the cut = capacity across the cut, forcing forward edges to be saturated and backward edges to be zero (net flow across = sum of forward caps).",
-    "trap": "Options B, C, D are over-claims — multiple min-cuts can exist."
+    "explanation": "Max flow ≤ n (cut at s is ≤ n). Each augmenting path pushes 1, each path costs O(n+m) = O(m). Total: O(n·m).",
+    "trap": "Unit capacities ⇒ F* ≤ n, making FF itself run in O(nm) — no need for fancier bounds."
 },
 {
     "id": "nf15",
     "topic": "Network Flow",
     "type": "mcq",
-    "question": "The PROJECT SELECTION problem (pick subset of projects to maximize profit, with prerequisites) reduces to:",
+    "question": "Which statement about FLOW DECOMPOSITION is correct?",
     "options": [
-        "Max-flow / min-cut",
-        "Shortest path",
-        "MST",
-        "Bipartite matching",
+        "Every s-t flow can be decomposed into at most m s-t paths plus cycles.",
+        "Every ACYCLIC s-t flow can be decomposed into at most m s-t paths (no cycles needed).",
+        "Both A and B.",
+        "Flow decomposition requires solving a separate LP.",
     ],
-    "answer": 0,
-    "explanation": "Classic reduction: source connects to positive-profit projects (capacity = profit), negative-profit projects connect to sink (capacity = |cost|), prerequisites are ∞-capacity edges. Min-cut gives the optimal project selection.",
-    "trap": None
+    "answer": 2,
+    "explanation": "Standard flow-decomposition theorem. Any flow = ≤ m path-flows + cycle-flows; if acyclic, cycles aren't needed.",
+    "trap": "Useful for reasoning: an optimal s-t flow can always be represented as at most m paths if it's acyclic."
 },
 {
     "id": "nf16",
     "topic": "Network Flow",
-    "type": "mcq",
-    "question": "DISJOINT PATHS: maximum number of EDGE-disjoint s-t paths in a directed graph =",
-    "options": [
-        "Max s-t flow with all edge capacities = 1",
-        "Min s-t cut with all edge capacities = 1",
-        "Both A and B (they're equal by max-flow min-cut)",
-        "Number of edges in the graph",
-    ],
-    "answer": 2,
-    "explanation": "Menger's theorem / unit-capacity max flow gives edge-disjoint paths. Max flow = min cut, so A = B.",
+    "type": "tf",
+    "question": "TRUE or FALSE: In an integer-capacity network, there always exists a maximum flow in which every edge carries an integer amount of flow.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE (Integrality). FF builds such a flow by augmenting integer amounts along paths.",
     "trap": None
 },
 {
     "id": "nf17",
     "topic": "Network Flow",
-    "type": "tf",
-    "question": "TRUE or FALSE: In a flow network with integer capacities, Ford-Fulkerson runs in time polynomial in the NUMBER of vertices and edges alone (i.e., not depending on the magnitude of capacities).",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. Plain Ford-Fulkerson runs in O((n+m)·F*) where F* is the max-flow value — this depends on capacity magnitudes. Only Edmonds-Karp (BFS) or scaling variants achieve strongly-polynomial runtime.",
-    "trap": "Classic distinction between 'pseudo-polynomial' (FF) and 'polynomial' (EK)."
+    "type": "mcq",
+    "question": "Suppose every edge out of s is saturated in flow f. Which is necessarily true?",
+    "options": [
+        "f is the maximum flow.",
+        "f equals Σ c(s,v) but may still not be max (if there are backward augmenting paths).",
+        "f has value Σ c(s,v) AND is max flow, because {s} is an s-t cut.",
+        "A and C are both true and equivalent.",
+    ],
+    "answer": 2,
+    "explanation": "{s} vs V\\{s} is an s-t cut with capacity Σ c(s,v). If |f| equals this, then |f| = (this cut's capacity) ≥ min-cut = max-flow ≥ |f|, so all are equal.",
+    "trap": "Option B's 'backward augmenting path' scenario can't happen: once |f| matches a cut, no augmenting path exists (max-flow min-cut)."
 },
 {
     "id": "nf18",
     "topic": "Network Flow",
     "type": "mcq",
-    "question": "You reduce a problem to max-flow: build graph G', run max-flow, get answer. If G' has N nodes and M edges, overall runtime is:",
+    "question": "In the residual graph after running max flow, the set A = {s} ∪ {nodes reachable from s} has the property:",
     "options": [
-        "O(build time) + O(max-flow on G')",
-        "O(max-flow on G') only — build time is free",
-        "O(build time) · O(max-flow on G')",
-        "Depends on the reduction but always O(N · M)",
+        "(A, V\\A) is a minimum s-t cut.",
+        "(A, V\\A) is SOME s-t cut but not necessarily minimum.",
+        "A = {s,t} always.",
+        "A is independent of the flow — it always equals the connectivity component of s.",
     ],
     "answer": 0,
-    "explanation": "Runtime = construction time + flow-algorithm time. Both matter. From the Tribble Control problem: O(n+m) build, then O((n+m)²·n) Edmonds-Karp = O(n² + nm) dominated term.",
-    "trap": "Don't forget construction time in the final bound."
+    "explanation": "If t ∈ A then an augmenting path exists — contradicting maxflow. So t ∉ A, meaning (A, V\\A) is an s-t cut. Saturated/zero-flow across it matches |f|, so it's a min cut.",
+    "trap": "This is the standard min-cut recovery procedure after running max-flow."
 },
 
 # =========================================================================
-# NETWORK FLOW APPLICATIONS (more, since ~60% of exam)
+# NETWORK FLOW — APPLICATIONS / REDUCTIONS (~18 Qs)
 # =========================================================================
 {
     "id": "nfa01",
     "topic": "Flow Applications",
     "type": "mcq",
-    "question": "You want to find the MINIMUM number of vertices to remove to disconnect s from t. Reduction:",
+    "question": "BIPARTITE MATCHING as max-flow (left set L, right set R, edges L→R). Correct construction:",
     "options": [
-        "Node-split each v (except s,t) with internal edge capacity 1; originals get capacity ∞. Min-cut = answer.",
-        "Run max-flow with edge capacities 1.",
-        "Run BFS and count layers.",
-        "Not reducible to flow; use DP.",
+        "s → each ℓ ∈ L (cap 1); each L→R edge (cap 1); each r ∈ R → t (cap 1).",
+        "s → each ℓ ∈ L (cap ∞); each L→R edge (cap ∞); each r ∈ R → t (cap 1).",
+        "s → every node (cap 1); original edges (cap 1); every node → t (cap 1).",
+        "Run BFS directly; no reduction needed.",
     ],
     "answer": 0,
-    "explanation": "This is Menger's vertex version. Node-splitting with unit internal capacity converts vertex-connectivity to edge-connectivity.",
-    "trap": "Don't confuse with EDGE connectivity (no node split needed)."
+    "explanation": "Cap 1 on s→L enforces each L-node matched ≤ 1; cap 1 on R→t enforces each R-node matched ≤ 1. Middle edges' capacity can be 1 or ∞ — doesn't matter under integrality.",
+    "trap": "Option B forgets s→L cap 1; multiple flow units could enter a single L-node (invalid matching)."
 },
 {
     "id": "nfa02",
     "topic": "Flow Applications",
-    "type": "tf",
-    "question": "TRUE or FALSE: You can solve 'maximum number of vertex-disjoint s-t paths' using a single max-flow computation after suitable graph construction.",
-    "options": ["True", "False"],
+    "type": "mcq",
+    "question": "You want the MINIMUM number of VERTICES (other than s, t) to remove to disconnect s from t. Reduction:",
+    "options": [
+        "Split each v ∉ {s,t} into v_in → v_out with capacity 1; replace (u,v) with (u_out, v_in) capacity ∞. Min-cut = answer.",
+        "Set all edge capacities to 1; run max-flow. Max flow = answer.",
+        "Run BFS and count the smallest layer size.",
+        "Set each edge capacity = degree of its endpoints; run max-flow.",
+    ],
     "answer": 0,
-    "explanation": "TRUE. Node-split every internal vertex with capacity 1 internal edge. Max flow value = number of vertex-disjoint paths.",
-    "trap": None
+    "explanation": "Node-splitting with unit internal edges converts vertex capacities to edge capacities. The only way a min cut can go through v is via the (v_in, v_out) edge — exactly 'remove v.'",
+    "trap": "Setting edge capacities to 1 gives EDGE connectivity, not vertex connectivity."
 },
 {
     "id": "nfa03",
     "topic": "Flow Applications",
-    "type": "mcq",
-    "question": "Scheduling jobs on machines: n jobs, m machines, job j can run on machines in S_j ⊆ [m], each machine has capacity c_i (jobs/day). You want to assign jobs to machines. This is solvable by:",
-    "options": [
-        "Bipartite max-flow: s → jobs (cap 1) → machines (cap ∞ if j ∈ S_j, else 0) → t (cap c_i)",
-        "Greedy: assign job to least-loaded compatible machine",
-        "Dijkstra from s to t",
-        "DP over subsets of jobs",
-    ],
+    "type": "tf",
+    "question": "TRUE or FALSE: Maximum number of VERTEX-DISJOINT s-t paths in a directed graph equals the min number of vertices to remove to disconnect s from t (Menger's theorem).",
+    "options": ["True", "False"],
     "answer": 0,
-    "explanation": "Same structure as the Task Rabbit Quiz 9 problem. Source-jobs-machines-sink network. Max flow tells you if feasible.",
-    "trap": "Greedy CAN fail; flow always finds the optimal assignment."
+    "explanation": "TRUE. Menger's theorem; solved via node-splitting + max-flow with unit internal capacities.",
+    "trap": None
 },
 {
     "id": "nfa04",
     "topic": "Flow Applications",
     "type": "mcq",
-    "question": "Given a flow network, you want to find ALL edges that appear in SOME minimum cut. Approach:",
+    "question": "PROJECT SELECTION: projects with profits p_i (positive or negative), precedence (i depends on j). Maximize total profit of chosen set (must pick all prerequisites). Correct reduction:",
     "options": [
-        "Compute max-flow, then in the residual graph, find (1) reachable set A from s; (2) reachable set B to t (reverse BFS). An edge (u,v) is in some min-cut iff u ∈ A and v ∈ B in the residual, AND (u,v) is saturated.",
-        "Enumerate all cuts and check capacities.",
-        "An edge is in some min-cut iff it's saturated.",
-        "An edge is in some min-cut iff removing it decreases max-flow.",
+        "s → each i with p_i > 0 (cap p_i); each j with p_j < 0 → t (cap |p_j|); precedence (i,j) as (i → j, cap ∞). Answer = (Σ positive p_i) − min cut.",
+        "s → every project (cap 1); edges for precedence; min cut = answer.",
+        "Dijkstra from s with edge weights = profits.",
+        "DP over subsets of projects.",
     ],
     "answer": 0,
-    "explanation": "Standard algorithmic characterization. Options C and D are close but wrong: saturated ≠ crucial (a saturated edge may carry flow that could bypass via another route); decreasing max-flow is a stronger property.",
-    "trap": "Exam favorite. Know the residual-reachability characterization."
+    "explanation": "Infinite capacity on precedence edges forces any finite cut to place i and j on the proper sides. Min cut = (forgone positives) + (incurred negatives); optimal profit = total positives − min cut.",
+    "trap": "Cap ∞ on precedence is KEY — otherwise the cut could cheat by cutting precedence edges."
 },
 {
     "id": "nfa05",
     "topic": "Flow Applications",
     "type": "mcq",
-    "question": "EDGE CONNECTIVITY of an undirected graph (min edges to remove to disconnect) can be computed by:",
+    "question": "ASSIGNMENT: m task categories each with k_i tasks to do; n workers, worker j has capacity c_j and feasible categories T_j ⊆ [m]. Build a flow network to test feasibility. Which is CORRECT?",
     "options": [
-        "Running max-flow n−1 times (one for each potential sink t), with fixed source s.",
-        "Running max-flow once with s,t random — correct with high probability.",
-        "Running BFS once.",
-        "Running Dijkstra from every vertex.",
+        "s → category i (cap k_i); category i → worker j (cap ∞ if i ∈ T_j, else no edge); worker j → t (cap c_j). Feasible iff max flow = Σ k_i.",
+        "s → worker j (cap c_j); worker j → category i (cap ∞); category i → t (cap k_i). Feasible iff max flow = Σ k_i.",
+        "Both A and B give feasible-iff-max-flow-equals-Σk_i answers.",
+        "Only B works; A double-counts tasks.",
     ],
-    "answer": 0,
-    "explanation": "Fix s, try every t. Min over these is the global edge connectivity. For undirected, need to add two directed edges per undirected edge.",
-    "trap": "A fancy alternative is Gomory-Hu trees or Karger's randomized — but for this class, the n−1 max-flows approach is standard."
+    "answer": 2,
+    "explanation": "Either orientation works — the reduction is symmetric under s/t swap. What matters: task-side caps = demands, worker-side caps = capacities, feasibility edges have cap ∞.",
+    "trap": "Direction doesn't matter; capacities at the 'demand' and 'supply' sides do."
 },
 {
     "id": "nfa06",
     "topic": "Flow Applications",
-    "type": "tf",
-    "question": "TRUE or FALSE: The min s-t cut is unique whenever the max flow is found by a unique sequence of augmenting paths.",
-    "options": ["True", "False"],
-    "answer": 1,
-    "explanation": "FALSE. The augmenting path sequence has nothing to do with cut uniqueness. You can have a unique max flow but multiple min cuts (equal-capacity cuts).",
-    "trap": "Don't conflate flow uniqueness, path-selection uniqueness, and cut uniqueness — they're independent."
+    "type": "mcq",
+    "question": "You are given a bipartite graph (L, R, E). You want: does there exist a PERFECT matching saturating all of L?",
+    "options": [
+        "Build the standard bipartite matching flow network; perfect iff max flow = |L|.",
+        "Check |E| ≥ |L|.",
+        "Check min degree in L equals |R|.",
+        "Run DFS from any L-node.",
+    ],
+    "answer": 0,
+    "explanation": "Max flow in the standard construction equals maximum matching size. 'Saturates L' iff equals |L|.",
+    "trap": None
 },
 {
     "id": "nfa07",
     "topic": "Flow Applications",
     "type": "mcq",
-    "question": "Image segmentation (foreground/background) as min-cut: pixels are nodes, source s = foreground, sink t = background. You want to partition. Edge capacities encode:",
+    "question": "You want MAXIMUM number of EDGE-DISJOINT s-t paths in a directed graph G. Construction:",
     "options": [
-        "s→pixel: preference for foreground; pixel→t: preference for background; pixel↔pixel: penalty for putting them in different partitions.",
-        "All edges capacity 1.",
-        "Dijkstra distances.",
-        "Pixel intensities directly.",
+        "Set every edge capacity = 1; max s-t flow = answer.",
+        "Run BFS from s and count leaves.",
+        "Split each node and set internal capacity = 1.",
+        "Run Dijkstra; count shortest paths.",
     ],
     "answer": 0,
-    "explanation": "Classical reduction. The min-cut balances 'label cost' (distance from fg/bg priors) against 'smoothness cost' (neighbors should agree).",
-    "trap": None
+    "explanation": "Menger (edge version) + integrality: unit-capacity max flow decomposes into integer path flows, each corresponding to an edge-disjoint path.",
+    "trap": "Node-splitting gives VERTEX-disjoint paths, a different quantity."
 },
 {
     "id": "nfa08",
     "topic": "Flow Applications",
     "type": "mcq",
-    "question": "You want to check whether a bipartite graph G = (L ∪ R, E) has a PERFECT MATCHING (every L-node matched). Approach:",
+    "question": "You have MULTIPLE sources s₁..s_p with supplies a_i, and multiple sinks t₁..t_q with demands b_j. Which reduction to single-source single-sink is CORRECT?",
     "options": [
-        "Run max-flow with s→L (cap 1), L→R (cap 1), R→t (cap 1). Perfect matching exists iff max flow = |L|.",
-        "Run Dijkstra from s.",
-        "Run DFS from every L-node.",
-        "Count edges: if |E| ≥ |L|, a perfect matching exists.",
+        "Add super-source S with S→s_i (cap a_i); super-sink T with t_j→T (cap b_j). Demand met iff max S–T flow = Σb_j.",
+        "Collapse all sources into one node; collapse all sinks into one node.",
+        "Run max-flow separately from each s_i to each t_j and sum.",
+        "Solve p·q shortest-path queries.",
     ],
     "answer": 0,
-    "explanation": "Max flow = size of max matching. Perfect iff equals |L|.",
+    "explanation": "Super-source with cap = supply, super-sink with cap = demand. Standard multi-source/sink trick.",
+    "trap": "Option B (collapsing nodes) fuses distinct capacity constraints and usually gives a different answer."
+},
+{
+    "id": "nfa09",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "A node v (not s or t) has a CAPACITY k_v — at most k_v units may pass THROUGH it. How do you encode this in a standard edge-capacity network?",
+    "options": [
+        "Set every edge incident to v to capacity k_v.",
+        "Split v into v_in, v_out with edge (v_in, v_out) of capacity k_v; route all in-edges to v_in, all out-edges from v_out.",
+        "Add a self-loop at v with capacity k_v.",
+        "Add an edge s→v with capacity k_v.",
+    ],
+    "answer": 1,
+    "explanation": "Node-splitting. The (v_in, v_out) edge is the 'throughput' bottleneck.",
+    "trap": "Option A double-counts for nodes with multiple incoming OR outgoing edges."
+},
+{
+    "id": "nfa10",
+    "topic": "Flow Applications",
+    "type": "tf",
+    "question": "TRUE or FALSE: You have a flow network with undirected edges of capacity c_e each. The max s-t flow can be found by replacing each undirected edge with two anti-parallel directed edges, each of capacity c_e.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. An optimal flow never simultaneously uses both directions of the SAME undirected edge to full capacity in a useful way; the standard replacement preserves max-flow.",
+    "trap": "Sometimes students worry about 'cancellation' — integrality + residual reasoning makes it work out."
+},
+{
+    "id": "nfa11",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "You want to find the cheapest set of EDGES to remove to disconnect s from t (each edge e has cost w_e ≥ 0). Correct reduction:",
+    "options": [
+        "Max-flow with capacity = w_e for each edge; the min cut (found via residual BFS) = answer.",
+        "Run Dijkstra and remove the shortest path.",
+        "Run MST and remove the heaviest edge.",
+        "Run BFS and remove edges at one layer.",
+    ],
+    "answer": 0,
+    "explanation": "'Cheapest s-t disconnecting set' ≡ minimum s-t cut with capacities = costs. Max-flow min-cut + min-cut recovery gives the set explicitly.",
+    "trap": "Removing 'the shortest path' only kills one path; residual augmenting paths would remain."
+},
+{
+    "id": "nfa12",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "You have an s-t flow network with all capacities ≥ 1. You want to find the minimum number of EDGES whose removal disconnects s from t. Reduction:",
+    "options": [
+        "Replace all capacities with 1; run max-flow. Answer = min-cut = max-flow.",
+        "Use original capacities; answer = max-flow / (min capacity).",
+        "Count the edges on the shortest s-t path.",
+        "Run BFS and answer is (# layers).",
+    ],
+    "answer": 0,
+    "explanation": "Replacing with unit capacities makes min-cut count edges rather than measure capacity.",
+    "trap": "Same graph structure with different capacities can give different 'cheapest-edge' vs 'fewest-edges' answers; the reduction differs."
+},
+{
+    "id": "nfa13",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "DESIGN CHECK — you want to model: 'at most k_i people of type i may be assigned; each person has a set of eligible jobs; each job needs exactly one person.' Which network is correct?",
+    "options": [
+        "s → type-i (cap k_i); type-i → person p of type i (cap 1); person p → job j (cap 1 if eligible); job j → t (cap 1). Feasible iff max flow = (# jobs).",
+        "s → each person (cap 1); person → eligible job (cap 1); job → t (cap 1). Ignores k_i.",
+        "s → each job (cap 1); job → eligible person (cap 1); person → type (cap k_i); type → t (cap ∞).",
+        "A and C both work (just reversed orientations).",
+    ],
+    "answer": 3,
+    "explanation": "Reductions can run 'forward' (s→types→people→jobs→t) or 'reverse' (s→jobs→people→types→t). Both correctly encode per-type cap, per-person cap 1, per-job cap 1. Option B is wrong because it drops the k_i constraint.",
+    "trap": "The key is where the CAP goes. 'Type' cap = k_i, 'person' cap = 1, 'job' cap = 1."
+},
+{
+    "id": "nfa14",
+    "topic": "Flow Applications",
+    "type": "tf",
+    "question": "TRUE or FALSE: When you build a flow network to solve problem P, the overall runtime is the construction time PLUS the max-flow runtime on the constructed network.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. Don't forget the construction cost. If the built graph has N nodes, M edges, total = O(build) + O(flow(N, M)).",
+    "trap": "Students often report only the flow runtime. The construction may dominate for dense reductions."
+},
+{
+    "id": "nfa15",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "You want to decide: 'Can baseball team X still win the division?' (Baseball elimination.) The clean reduction uses:",
+    "options": [
+        "A bipartite graph: remaining GAMES on one side, OTHER teams on the other; s→game (cap = 1 per remaining game), game→two teams (cap ∞), team→t (cap = max wins X can allow). X eliminated iff max flow < total remaining games among others.",
+        "Run Dijkstra from X.",
+        "Brute force all scoreboard outcomes.",
+        "Solve an LP on win totals; no flow needed.",
+    ],
+    "answer": 0,
+    "explanation": "Classic baseball-elimination reduction. Each remaining game between i,j is a node with inflow 1 (must assign one win); outflow to i and j (cap ∞); team node's outflow to sink = wins X can tolerate. If we can't saturate all games, X is eliminated.",
+    "trap": "The capacity on game-node's INCOMING edge is 1 — one 'win' to allocate per game."
+},
+{
+    "id": "nfa16",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "You are asked: 'Can we route D units of flow from s to t, AND at the same time, send at least ℓ_e flow on each edge e (lower bound ℓ_e) respecting capacities u_e?' The standard trick is:",
+    "options": [
+        "Supply / demand transformation: shift ℓ_e off each edge, create a super-source and super-sink to absorb the net demand at each node, check feasibility via max-flow.",
+        "Add ℓ_e to each capacity.",
+        "Subtract ℓ_e from D.",
+        "Lower bounds cannot be expressed in a max-flow instance.",
+    ],
+    "answer": 0,
+    "explanation": "Flow-with-lower-bounds reduction: every edge's mandatory ℓ_e is pre-routed; residual capacity u_e − ℓ_e becomes the new edge; node imbalances are fed/absorbed via a super-source / super-sink. Feasible iff the super-flow saturates all super-edges.",
+    "trap": "This is the circulation-with-lower-bounds reduction — a common 'open-ended' exam tool."
+},
+{
+    "id": "nfa17",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "IMAGE SEGMENTATION (fg/bg) via min-cut: pixels are nodes, s = 'foreground', t = 'background'. Edge capacities encode:",
+    "options": [
+        "s → pixel p: preference for foreground; pixel p → t: preference for background; pixel p ↔ pixel q: smoothness penalty for disagreeing labels.",
+        "All edges capacity 1; min-cut is the boundary.",
+        "Edge weights = pixel intensities directly.",
+        "Dijkstra distances from s.",
+    ],
+    "answer": 0,
+    "explanation": "Balances 'how much each pixel WANTS to be fg/bg' (s/t edges) against 'neighbors should agree' (pairwise edges). Min cut optimally balances these costs.",
     "trap": None
+},
+{
+    "id": "nfa18",
+    "topic": "Flow Applications",
+    "type": "mcq",
+    "question": "You want the global EDGE-CONNECTIVITY of an undirected graph (min # edges to delete to disconnect). Standard strategy using max-flow:",
+    "options": [
+        "Fix any source s; run max-flow to every other vertex t (unit capacities, two directed edges per undirected edge). Return the min over those n−1 max-flows.",
+        "Run ONE max-flow between arbitrary s and t.",
+        "Run BFS; answer is min layer width.",
+        "Global edge-connectivity cannot be computed via max-flow.",
+    ],
+    "answer": 0,
+    "explanation": "Fix any s; the min s-t edge-cut over all t bounds global edge-connectivity — and the minimum cut must separate s from SOMETHING. So n−1 max-flows suffice.",
+    "trap": "One max-flow between arbitrary s,t only gives that pair's cut, not the global minimum."
 },
 
 # =========================================================================
-# MISC CONCEPTUAL / GRAPH THEORY
+# NETWORK FLOW — ALGORITHM DESIGN / SHORT ANSWER (~6 Qs)
 # =========================================================================
 {
-    "id": "misc01",
-    "topic": "Graph Theory",
-    "type": "tf",
-    "question": "TRUE or FALSE: A tree on n vertices has exactly n−1 edges.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. Standard property of trees.",
-    "trap": None
-},
-{
-    "id": "misc02",
-    "topic": "Graph Theory",
-    "type": "tf",
-    "question": "TRUE or FALSE: Any connected undirected graph with n vertices and n−1 edges is a tree.",
-    "options": ["True", "False"],
-    "answer": 0,
-    "explanation": "TRUE. Any two of {connected, acyclic, n−1 edges} implies the third.",
-    "trap": None
-},
-{
-    "id": "misc03",
-    "topic": "Graph Theory",
+    "id": "nfd01",
+    "topic": "Flow Design",
     "type": "mcq",
-    "question": "If you run Dijkstra on an undirected connected graph from s and collect the edges of each computed shortest path, the resulting subgraph is:",
+    "question": "Design question: n students must each be assigned to EXACTLY one of k projects; project j has a min team-size L_j and a max team-size U_j; student i has a set of acceptable projects A_i. Which network is correct?",
     "options": [
-        "Always a spanning tree of G",
-        "Always a minimum spanning tree",
-        "A spanning tree only if weights are distinct",
-        "Not necessarily a spanning tree — may have cycles",
+        "s → student i (cap 1); student i → project j (cap 1, for j ∈ A_i); project j → t (single edge, cap U_j). Feasible iff max flow = n.",
+        "As in (A) but project j → t has LOWER bound L_j and UPPER bound U_j; test feasibility via flow-with-lower-bounds.",
+        "s → project j (cap U_j); project j → students (cap 1); students → t (cap 1).",
+        "No reduction possible; must use DP.",
+    ],
+    "answer": 1,
+    "explanation": "Upper caps on project→t are easy, but enforcing the LOWER bound L_j (minimum team size) needs the lower-bound extension. Option A ignores L_j.",
+    "trap": "The lower bound is the critical extra constraint. A plain max-flow network can't enforce 'must receive AT LEAST L_j' directly."
+},
+{
+    "id": "nfd02",
+    "topic": "Flow Design",
+    "type": "mcq",
+    "question": "Design question: Given a DAG, you want to cover all vertices with the minimum number of paths (Dilworth-type problem). Which approach is correct?",
+    "options": [
+        "Build bipartite graph with two copies L, R of the vertex set; edge (u_L, v_R) for each DAG edge u→v. Min # paths = n − (max bipartite matching).",
+        "DFS once; # connected components = answer.",
+        "Topological sort; # layers = answer.",
+        "Cannot be solved in polynomial time.",
     ],
     "answer": 0,
-    "explanation": "From recitation 13. Dijkstra's shortest path tree is a spanning tree of the reachable set. However, it is NOT necessarily an MST — that's a different objective.",
-    "trap": "Option B is a common confusion. Dijkstra's tree minimizes ROOT-to-vertex distances, not total edge weight."
+    "explanation": "Minimum path cover of a DAG ≡ n minus max matching in the 'split bipartite' graph. Each matched edge joins two paths into one, reducing path count by 1.",
+    "trap": "A very common 'reduction' style exam question: problem doesn't LOOK like matching but the right bipartite construction works."
 },
 {
-    "id": "misc04",
-    "topic": "Graph Theory",
+    "id": "nfd03",
+    "topic": "Flow Design",
     "type": "mcq",
-    "question": "A graph has m edges. Its adjacency-list representation has total size:",
+    "question": "Design question: Given a graph G and sets X, Y ⊆ V, determine whether there exist |X| vertex-disjoint paths, one from each x ∈ X to SOME y ∈ Y (any pairing allowed). Correct reduction:",
     "options": [
-        "Θ(n + m) for directed, Θ(n + 2m) for undirected (each edge stored twice)",
-        "Θ(n · m)",
-        "Θ(m)",
+        "Add super-source S with S→x (cap 1) for each x ∈ X; super-sink T with y→T (cap 1) for each y ∈ Y; node-split internal vertices with cap 1. Exists iff max S-T flow = |X|.",
+        "Run |X|·|Y| max-flows, one per (x,y) pair.",
+        "Compute max matching on bipartite (X, Y).",
+        "Impossible — vertex-disjoint paths with arbitrary pairing cannot be tested by a single flow.",
+    ],
+    "answer": 0,
+    "explanation": "Super-source/sink handles 'any' pairing. Node-split with cap 1 enforces vertex-disjoint. Integrality + unit caps → disjoint integer paths.",
+    "trap": "Option B is exponentially wasteful; Option A is the canonical answer."
+},
+{
+    "id": "nfd04",
+    "topic": "Flow Design",
+    "type": "mcq",
+    "question": "Design check: you reduce problem P to max-flow on a network with N = O(n+m) nodes, M = O(n+m) edges. You run Edmonds-Karp. Final runtime?",
+    "options": [
+        "O((n+m)² · (n+m)) = O((n+m)³).",
+        "O((n+m) log (n+m)).",
+        "O((n+m)²).",
+        "O(F* · (n+m)) where F* is the max flow.",
+    ],
+    "answer": 0,
+    "explanation": "Edmonds-Karp is O(M²·N). With M = N = O(n+m), total = O((n+m)³). Construction (linear) is absorbed.",
+    "trap": "Remember EK's runtime formula AND that 'M' and 'N' refer to the CONSTRUCTED network's size."
+},
+{
+    "id": "nfd05",
+    "topic": "Flow Design",
+    "type": "mcq",
+    "question": "You reduce P to max-flow. To PROVE correctness, you typically need to show:",
+    "options": [
+        "Every feasible solution to P corresponds to a valid flow of the same 'value'.",
+        "Every valid flow (especially an integer one, by integrality) corresponds to a feasible solution of the same value.",
+        "Both directions: P-feasible ↔ flow-feasible, preserving objective.",
+        "Only an algorithmic description; no proof is required.",
+    ],
+    "answer": 2,
+    "explanation": "A reduction proof is a two-way mapping: forward (P solution ⇒ flow) and backward (flow ⇒ P solution). Often 'backward' uses the Integrality Theorem to argue the flow decomposes into meaningful paths/assignments.",
+    "trap": "Forgetting one direction is the most common reduction-proof mistake on exams."
+},
+{
+    "id": "nfd06",
+    "topic": "Flow Design",
+    "type": "mcq",
+    "question": "Short-answer style: 'Explain why using an augmenting path with bottleneck b increases the flow value by exactly b.' The cleanest argument uses:",
+    "options": [
+        "Conservation: at each internal node on the path, in-flow change = out-flow change = +b (or 0 for backward-edge usage that cancels).",
+        "A direct appeal to max-flow min-cut.",
+        "The Integrality Theorem.",
+        "Induction on the number of nodes in the graph.",
+    ],
+    "answer": 0,
+    "explanation": "Each internal node gains +b inflow and +b outflow (forward edges) or cancels out (backward edges). Net flow across (A, V\\A) with A = {s} increases by b, hence |f| ↑ b.",
+    "trap": "Max-flow min-cut is about optimality, not 'step-by-step increase'. Flow conservation is the local property doing the work."
+},
+
+# =========================================================================
+# GRAPHS / GREEDY  (~12 Qs)
+# =========================================================================
+{
+    "id": "g01",
+    "topic": "BFS/DFS",
+    "type": "tf",
+    "question": "TRUE or FALSE: In BFS from s on a connected (directed or undirected) graph with unit-weight edges, for every edge (u,v), |L(u) − L(v)| ≤ 1.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. BFS discovers layers in order; an edge cannot skip layers (else the endpoint would have been found earlier).",
+    "trap": "Proves BFS gives shortest paths and underlies many layer-based arguments."
+},
+{
+    "id": "g02",
+    "topic": "BFS/DFS",
+    "type": "tf",
+    "question": "TRUE or FALSE: In DFS on an UNDIRECTED graph, every non-tree edge is a back edge.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. Undirected DFS has no cross or forward edges — the bidirectional nature forces any non-tree edge to link a descendant back to an ancestor.",
+    "trap": "Directed DFS CAN have cross and forward edges. Don't conflate the two classifications."
+},
+{
+    "id": "g03",
+    "topic": "Dijkstra",
+    "type": "tf",
+    "question": "TRUE or FALSE: If G has POSITIVE edge weights and G' = G with every weight multiplied by 2, then every s-t shortest path in G is also an s-t shortest path in G'.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. Multiplicative scaling by a positive constant preserves path-length order.",
+    "trap": "Contrast with ADDITIVE shifts (see next)."
+},
+{
+    "id": "g04",
+    "topic": "Dijkstra",
+    "type": "tf",
+    "question": "TRUE or FALSE: If G has positive edge weights and G' = G with 1 added to every edge weight, then every s-t shortest path in G is also an s-t shortest path in G'.",
+    "options": ["True", "False"],
+    "answer": 1,
+    "explanation": "FALSE. Adding 1 penalizes longer (more-edge) paths. Counterexample: (s→u→t) at cost 1+1 vs (s→t) at 2.5. Original shortest = s→u→t (2), new shortest = s→t (3.5 vs 4).",
+    "trap": "Shortest path depends on both total weight AND # edges when you shift additively."
+},
+{
+    "id": "g05",
+    "topic": "Dijkstra",
+    "type": "tf",
+    "question": "TRUE or FALSE: Dijkstra's algorithm gives correct shortest paths on graphs with negative edge weights as long as there are no negative cycles.",
+    "options": ["True", "False"],
+    "answer": 1,
+    "explanation": "FALSE. Even without negative cycles, Dijkstra can finalize a vertex's distance before seeing a shorter route through a negative edge. Bellman-Ford handles this in O(nm).",
+    "trap": "Classic recurring exam trap. Negative edges ⇒ Bellman-Ford, not Dijkstra."
+},
+{
+    "id": "g06",
+    "topic": "Bellman-Ford",
+    "type": "tf",
+    "question": "TRUE or FALSE: Bellman-Ford's i-th iteration computes min-weight s-v paths using AT MOST i edges for every v.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. This is the 'hop-bounded' interpretation. Useful when you have a hop budget (e.g., 'at most k toll stops').",
+    "trap": "A favorite recitation / exam tool for constrained shortest-path variants."
+},
+{
+    "id": "g07",
+    "topic": "MST",
+    "type": "tf",
+    "question": "TRUE or FALSE: If all edge weights are DISTINCT in a connected undirected graph, the MST is unique.",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. Cut/cycle properties with strict inequalities force each edge to be uniquely in or out of the MST.",
+    "trap": "With ties, multiple MSTs can coexist."
+},
+{
+    "id": "g08",
+    "topic": "MST",
+    "type": "mcq",
+    "question": "CYCLE PROPERTY: in a connected undirected graph with distinct weights, the UNIQUE maximum-weight edge on any cycle C is:",
+    "options": [
+        "Always in every MST.",
+        "Never in any MST.",
+        "Sometimes in, sometimes out.",
+        "Irrelevant to MST construction.",
+    ],
+    "answer": 1,
+    "explanation": "Cycle property: the strictly heaviest edge on any cycle is never in an MST — you can swap it out for a lighter tree edge to produce a smaller tree.",
+    "trap": "Cycle ↔ Cut: these are dual; each forces specific edges out / in."
+},
+{
+    "id": "g09",
+    "topic": "MST",
+    "type": "tf",
+    "question": "TRUE or FALSE: In an undirected graph G with distinct positive weights, the unique s-t path in the MST is always the shortest s-t path in G.",
+    "options": ["True", "False"],
+    "answer": 1,
+    "explanation": "FALSE. Counterexample: triangle s-a-t-s with weights 2, 3, 4. MST = {(s,a),(a,t)} with s-t path length 5. But direct edge (s,t) gives length 4 — shorter.",
+    "trap": "MST minimizes TOTAL tree weight; it does NOT minimize pairwise s-t distances."
+},
+{
+    "id": "g10",
+    "topic": "Greedy",
+    "type": "tf",
+    "question": "TRUE or FALSE: 'Earliest-finish-time first' is optimal for UNWEIGHTED interval scheduling (max # non-overlapping intervals).",
+    "options": ["True", "False"],
+    "answer": 0,
+    "explanation": "TRUE. Classic exchange argument: swap greedy's first pick with OPT's first pick — greedy's finishes no later, so the rest of OPT still fits.",
+    "trap": "Only for UNWEIGHTED. Weighted interval scheduling needs DP."
+},
+{
+    "id": "g11",
+    "topic": "Greedy",
+    "type": "mcq",
+    "question": "You suspect a greedy rule for some problem is NOT optimal. The best disproof strategy is to:",
+    "options": [
+        "Find the SMALLEST instance where greedy differs from OPT, showing concrete inputs, greedy output, OPT output.",
+        "Generate large random instances and hope greedy fails.",
+        "Attempt an exchange argument; if it fails, the greedy is wrong.",
+        "Write a reduction to max-flow and compare.",
+    ],
+    "answer": 0,
+    "explanation": "Smallest counterexamples are easiest to verify and communicate. Exam graders typically expect the minimal failing instance.",
+    "trap": "'Large random input' is a bad strategy — you may need luck to find the failure, and explaining it is harder."
+},
+{
+    "id": "g12",
+    "topic": "Greedy",
+    "type": "mcq",
+    "question": "You're writing a correctness proof for a greedy algorithm via EXCHANGE ARGUMENT. The structure typically is:",
+    "options": [
+        "Assume an OPT solution O differs from greedy G at some first-differing step. Show you can swap/modify O to agree with G there without losing value. Iterate ⇒ G is optimal.",
+        "Prove greedy is a 2-approximation, then say 'good enough.'",
+        "Construct an explicit bijection between greedy and OPT choices.",
+        "Show greedy runs in polynomial time — optimality follows.",
+    ],
+    "answer": 0,
+    "explanation": "Standard exchange argument. Variants: 'greedy stays ahead' (show greedy's partial solution dominates OPT's at every step).",
+    "trap": "Runtime and correctness are independent — a greedy can be fast AND wrong."
+},
+
+# =========================================================================
+# DYNAMIC PROGRAMMING / D&C  (~12 Qs)
+# =========================================================================
+{
+    "id": "dp01",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "WEIGHTED INTERVAL SCHEDULING: n intervals sorted by end time; p(j) = largest i<j compatible with j. Correct recurrence for OPT[j] (max weight using intervals 1..j):",
+    "options": [
+        "OPT[j] = max( v_j + OPT[p(j)],   OPT[j−1] )",
+        "OPT[j] = max( v_j + OPT[j−1],   OPT[p(j)] )",
+        "OPT[j] = v_j + max( OPT[p(j)],   OPT[j−1] )",
+        "OPT[j] = max( v_j + OPT[p(j)−1], OPT[j−1] )",
+    ],
+    "answer": 0,
+    "explanation": "Include j ⇒ v_j + best using compatible earlier intervals = OPT[p(j)]. Exclude j ⇒ OPT[j−1]. Take max.",
+    "trap": "Option D has an off-by-one on p(j). Option C wrongly forces inclusion of j."
+},
+{
+    "id": "dp02",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "RECURRENCE DESIGN: You have n plots 1..n; on plot j you may build SMALL (profit s_j, uses only plot j), build BIG (profit b_j, uses plots j, j−1, j−2), or skip. Plots used can't overlap. OPT[j] = max profit using plots 1..j. Correct recurrence:",
+    "options": [
+        "OPT[j] = max( OPT[j−1],  s_j + OPT[j−1],  b_j + OPT[j−3] )",
+        "OPT[j] = max( s_j + OPT[j−1],  b_j + OPT[j−2] )",
+        "OPT[j] = max( s_j + OPT[j−1],  b_j + OPT[j−3] )",
+        "OPT[j] = s_j + b_j + OPT[j−3]",
+    ],
+    "answer": 0,
+    "explanation": "Three cases: skip (OPT[j−1]), small (s_j + OPT[j−1]), big (b_j + OPT[j−3], since big blocks j, j−1, j−2). Option C silently assumes profits are ≥ 0 so 'skip' is dominated; option A is the fully general form.",
+    "trap": "Option B has an off-by-one for 'big' (it takes 3 plots, so the predecessor is j−3 not j−2). Recognize blocking constraints."
+},
+{
+    "id": "dp03",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "LCS recurrence. When x_i ≠ y_j, the correct term is:",
+    "options": [
+        "OPT[i,j] = max( OPT[i−1, j],  OPT[i, j−1] )",
+        "OPT[i,j] = 1 + max( OPT[i−1, j],  OPT[i, j−1] )",
+        "OPT[i,j] = OPT[i−1, j−1]",
+        "OPT[i,j] = 1 + OPT[i−1, j−1]",
+    ],
+    "answer": 0,
+    "explanation": "Chars differ ⇒ can't include both last chars; drop one side. Don't add 1 (no match).",
+    "trap": "Adding 1 is for the MATCH case; confusing the two is the classic LCS recurrence bug."
+},
+{
+    "id": "dp04",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "0/1 KNAPSACK: weights w_i, values v_i, capacity W. OPT[i, c] = max value using first i items with capacity c. When w_i ≤ c:",
+    "options": [
+        "OPT[i,c] = max( OPT[i−1, c],   v_i + OPT[i−1, c − w_i] )",
+        "OPT[i,c] = max( OPT[i−1, c],   v_i + OPT[i,   c − w_i] )",
+        "OPT[i,c] = v_i + OPT[i−1, c − w_i]",
+        "OPT[i,c] = max( OPT[i, c−1],   v_i + OPT[i−1, c − w_i] )",
+    ],
+    "answer": 0,
+    "explanation": "0/1: take item i ⇒ recurse on i−1 (not i). Option B is UNBOUNDED knapsack. Option C forgets the 'skip' branch.",
+    "trap": "0/1 vs unbounded is controlled by whether the take-branch recurses on i−1 (0/1) or i (unbounded)."
+},
+{
+    "id": "dp05",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "LIS: L[i] = length of longest increasing subsequence ENDING at index i. Correct recurrence:",
+    "options": [
+        "L[i] = 1 + max{ L[j] : j < i, A[j] < A[i] }  (or 1 if no such j)",
+        "L[i] = 1 + max{ L[j] : j < i }",
+        "L[i] = max( L[i−1], 1 + L[i−1] )",
+        "L[i] = 1 + L[i−1] if A[i−1] < A[i] else L[i−1]",
+    ],
+    "answer": 0,
+    "explanation": "Only extend subsequences whose last element is strictly less than A[i]. Option D looks only at the immediate predecessor, missing skippable subsequences.",
+    "trap": "LIS final answer is max_i L[i], NOT L[n]."
+},
+{
+    "id": "dp06",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "COIN CHANGE (unlimited supply, min coins): OPT[i] = min coins for value i, with OPT[0]=0 and OPT[negative]=∞. Correct recurrence:",
+    "options": [
+        "OPT[i] = 1 + min{ OPT[i − w_j] : 1 ≤ j ≤ n }",
+        "OPT[i] = min{ OPT[i − w_j] + 1 : w_j ≤ i }  (A and this are equivalent with ∞ convention)",
+        "OPT[i] = min( OPT[i−1] + 1,  OPT[i − w_n] + 1 )",
+        "A and B are equivalent.",
+    ],
+    "answer": 3,
+    "explanation": "A and B encode the same recurrence — B restricts the inner min to j with w_j ≤ i, A uses the ∞ convention for negative indices. Option C is wrong — it only considers one coin type.",
+    "trap": "Option C looks like 'DP' but is a greedy-in-disguise error."
+},
+{
+    "id": "dp07",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "ROAD-TRIP DP: you're at location 0, must reach n. You can drive up to k locations per day; paying d[i] to stay overnight at location i. OPT[i] = min total cost to sleep at i. Correct recurrence:",
+    "options": [
+        "OPT[i] = d[i] + min{ OPT[i − j] : 1 ≤ j ≤ min(k, i) },  OPT[0] = 0",
+        "OPT[i] = d[i] + OPT[i − k]",
+        "OPT[i] = min{ d[i] + OPT[i − j] : 1 ≤ j ≤ k }",
+        "OPT[i] = min{ OPT[i−j] : 1 ≤ j ≤ k } + d[i−1]",
+    ],
+    "answer": 0,
+    "explanation": "You pay d[i] at sleep-stop i regardless. The previous sleep was j steps back for some j ∈ {1..k}, capped at i. Option B forces j = k.",
+    "trap": "The subtle min(k, i) bound matters at small i."
+},
+{
+    "id": "dp08",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "RECURRENCE DESIGN: strings A[1..n], B[1..m]. Let E[i,j] = min edit distance between A[1..i] and B[1..j] (ops: insert/delete/substitute, each cost 1). Correct recurrence:",
+    "options": [
+        "E[i,j] = min( E[i−1,j] + 1,  E[i,j−1] + 1,  E[i−1,j−1] + [A[i] ≠ B[j]] )",
+        "E[i,j] = min( E[i−1,j],  E[i,j−1],  E[i−1,j−1] ) + 1",
+        "E[i,j] = min( E[i−1,j] + 1,  E[i,j−1] + 1,  E[i−1,j−1] )",
+        "E[i,j] = E[i−1,j−1] + [A[i] ≠ B[j]]",
+    ],
+    "answer": 0,
+    "explanation": "Three ops: delete (E[i−1,j]+1), insert (E[i,j−1]+1), substitute or match (E[i−1,j−1] + 0 or 1). Option C forgets to charge when chars differ.",
+    "trap": "The diagonal's cost DEPENDS on whether A[i] = B[j]. Missing that is a common slip."
+},
+{
+    "id": "dp09",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "SUBPROBLEM DESIGN: you want a DP for 'LONGEST PALINDROMIC SUBSEQUENCE of S[1..n]'. What is the natural DP dimension?",
+    "options": [
+        "1D: L[i] = length of LPS of S[1..i].",
+        "2D: L[i,j] = length of LPS of S[i..j].",
+        "1D: L[i] = length of LPS CENTERED at i.",
+        "3D: L[i,j,k] for start, end, and last-character used.",
+    ],
+    "answer": 1,
+    "explanation": "LPS subproblems are natural over substring endpoints. L[i,j] = L[i+1, j−1] + 2 if S[i]=S[j], else max(L[i+1,j], L[i,j−1]).",
+    "trap": "1D misses the symmetric structure. 3D over-parameterizes — length depends only on [i,j]."
+},
+{
+    "id": "dp10",
+    "topic": "Dynamic Programming",
+    "type": "mcq",
+    "question": "SHORT-ANSWER STYLE: To prove a DP recurrence CORRECT, the standard argument structure is:",
+    "options": [
+        "Enumerate all possible 'last decisions' at the current subproblem. Argue each choice leaves a smaller subproblem that is optimally solved by the recurrence. Take the best over choices.",
+        "Show the DP runs in polynomial time.",
+        "Exhibit a specific input where the DP works.",
+        "Rely on the Master Theorem.",
+    ],
+    "answer": 0,
+    "explanation": "Standard 'optimal substructure' proof: there are finitely many last choices; each reduces to a strictly smaller subproblem; the recurrence takes the best.",
+    "trap": "Runtime and correctness are independent. Single-input verification doesn't imply correctness."
+},
+{
+    "id": "dc01",
+    "topic": "Divide & Conquer",
+    "type": "mcq",
+    "question": "T(n) = 2 T(n/2) + n²  solves to:",
+    "options": [
+        "Θ(n²)",
+        "Θ(n² log n)",
+        "Θ(n log n)",
+        "Θ(n^(log₂ 3))",
+    ],
+    "answer": 0,
+    "explanation": "Master Theorem Case 3: f(n) = n² > n^(log₂ 2) = n. Regularity holds. T(n) = Θ(f(n)) = Θ(n²).",
+    "trap": "Case 3: the non-recursive work dominates. Don't mistakenly pick Θ(n² log n) unless it's Case 2 (balanced)."
+},
+{
+    "id": "dc02",
+    "topic": "Divide & Conquer",
+    "type": "mcq",
+    "question": "T(n) = T(4n/5) + T(n/5) + n  solves to:",
+    "options": [
+        "Θ(n)",
+        "Θ(n log n)",
+        "Θ(n^1.16)",
         "Θ(n²)",
     ],
-    "answer": 0,
-    "explanation": "Each directed edge appears once (in tail's list). Each undirected edge appears twice (in both endpoints' lists). Plus n vertex entries.",
-    "trap": "Adjacency MATRIX is always Θ(n²) — don't confuse."
+    "answer": 1,
+    "explanation": "Recursion-tree analysis: subproblem sizes sum to n at each level ⇒ Θ(n) work per level. Tree depth along deep branch = log_{5/4} n = Θ(log n). Total = Θ(n log n).",
+    "trap": "Vanilla Master Theorem fails here (unequal subproblem sizes). Use the recursion-tree method. This is the median-of-medians style recurrence."
 },
+
+# =========================================================================
+# MASTER THEOREM / ASYMPTOTICS (supporting DP & D&C) (~4 Qs)
+# =========================================================================
+{
+    "id": "mt01",
+    "topic": "Master Theorem",
+    "type": "mcq",
+    "question": "T(n) = 2 T(n/4) + √n solves to:",
+    "options": [
+        "Θ(√n)",
+        "Θ(√n · log n)",
+        "Θ(n)",
+        "Θ(log n)",
+    ],
+    "answer": 1,
+    "explanation": "a=2, b=4, d=1/2. a/b^d = 2 / 4^0.5 = 2/2 = 1 → Case 2 (balanced) → Θ(n^d log n) = Θ(√n log n).",
+    "trap": "Case 2 adds a log factor. Students often pick Θ(√n)."
+},
+{
+    "id": "mt02",
+    "topic": "Master Theorem",
+    "type": "mcq",
+    "question": "T(n) = 4 T(n/2) + n² log n.  The tightest bound is:",
+    "options": [
+        "Θ(n²)",
+        "Θ(n² log n)",
+        "Θ(n² log² n)",
+        "Master Theorem gives Θ(n² log n) directly.",
+    ],
+    "answer": 2,
+    "explanation": "Level ℓ: 4^ℓ subproblems of size n/2^ℓ, work per level = 4^ℓ · (n/2^ℓ)² · log(n/2^ℓ) = n² · log(n/2^ℓ). Sum over ℓ=0..log n ⇒ Θ(n² · log² n).",
+    "trap": "Straight Master Theorem fails (extra log factor, not polynomially larger). Use the recursion tree."
+},
+{
+    "id": "mt03",
+    "topic": "Master Theorem",
+    "type": "mcq",
+    "question": "DP RUNTIME ANALYSIS: you fill a 2D DP table of size n × n; each entry uses O(n) work (a min/max over ≤ n previous entries). Total runtime?",
+    "options": [
+        "Θ(n²)",
+        "Θ(n³)",
+        "Θ(n² log n)",
+        "Θ(n)",
+    ],
+    "answer": 1,
+    "explanation": "n² subproblems × O(n) each = Θ(n³). This is the matrix-chain / parenthesization / LPS-style runtime.",
+    "trap": "This is Matrix-Chain/ Parenthesization / Optimal-BST / ... a very common DP runtime pattern."
+},
+{
+    "id": "mt04",
+    "topic": "Asymptotics",
+    "type": "tf",
+    "question": "TRUE or FALSE: log f(n) = O(log g(n)) implies f(n) = O(g(n)) (for positive monotone-increasing f, g).",
+    "options": ["True", "False"],
+    "answer": 1,
+    "explanation": "FALSE. Counterexample: f(n) = n², g(n) = n. log f = 2 log n = O(log g) but f = n² is NOT O(n).",
+    "trap": "The forward direction (f = O(g) ⇒ log f = O(log g)) holds; the CONVERSE fails. Classic trap."
+},
+
 ]
 
 
@@ -1187,18 +1020,15 @@ TOPICS = sorted(set(q["topic"] for q in QUESTIONS))
 TOPIC_WEIGHTS = {
     "Network Flow":         2.0,
     "Flow Applications":    2.0,
-    "MST":                  0.6,
-    "Bellman-Ford":         0.6,
-    "Dijkstra":             0.4,
-    "BFS/DFS":              0.3,
-    "Topological Order":    0.4,
-    "SCC":                  0.3,
-    "Graph Theory":         0.3,
-    "Heaps":                0.3,
-    "Greedy":               0.4,
-    "Dynamic Programming":  0.5,
-    "Divide & Conquer":     0.3,
-    "Master Theorem":       0.4,
+    "Flow Design":          2.0,
+    "MST":                  0.5,
+    "Bellman-Ford":         0.4,
+    "Dijkstra":             0.5,
+    "BFS/DFS":              0.4,
+    "Greedy":               0.5,
+    "Dynamic Programming":  0.8,
+    "Divide & Conquer":     0.6,
+    "Master Theorem":       0.5,
     "Asymptotics":          0.3,
 }
 
@@ -1256,7 +1086,7 @@ def build_deck(size, topics, weighted):
 # ---------------- Sidebar ----------------
 with st.sidebar:
     st.title("CS 3000 Final Drill")
-    st.caption("Targeting tricky MCQ/TF. Built from your quizzes, midterms, and review.")
+    st.caption("Thinking-skill MCQ/TF for the short-answer + recurrence/algorithm-construction final.")
 
     st.markdown("### Deck setup")
     st.session_state.deck_size = st.slider(
@@ -1264,7 +1094,7 @@ with st.sidebar:
         value=min(25, len(QUESTIONS)), step=1
     )
     st.session_state.weighted = st.checkbox(
-        "Weight by exam topic distribution (~60% flow, 20% graphs/greedy, 20% DP)",
+        "Weight by exam distribution (~60% flow, 20% graphs/greedy, 20% DP & D&C)",
         value=True
     )
 
@@ -1306,24 +1136,28 @@ def render_setup():
     st.title("📘 CS 3000 — Final Exam Drill")
     st.markdown(
         """
-Welcome. This app is built from your Quiz 3–9, MT1, MT2, and the Fall 2026 recitation 13 final review.
+Thinking-skill practice for the final. Emphasizes **recurrence construction**,
+**reduction design**, and the kind of **short-answer / open-ended** reasoning
+that the exam asks you to articulate.
 
-**Exam mix targeted:** ~60% network flow · ~20% graphs/greedy · ~20% DP & D&C · plus asymptotics.
+**Exam mix targeted:** ~60% network flow · ~20% graphs/greedy · ~20% DP & D&C.
 
-The question bank emphasizes the **specific traps** your exams have leaned on:
-- MST uniqueness and the cycle property
-- Dijkstra w/ scaled vs. shifted weights
-- Topological-order uniqueness for "whole path" problems
-- Ford-Fulkerson residual edges (forward + backward)
-- Max-flow reductions: node cuts, bipartite matching, project selection
-- Master Theorem edge cases (Case 2 balanced, extra log factors)
-- DP off-by-ones (weighted interval scheduling, knapsack 0/1 vs. unbounded)
-- Bitonic-array max/min asymmetry
-- Huffman & greedy exchange traps
+**Excluded** (not on the final): Kahn's algorithm, NP-completeness, Huffman coding,
+heap internals, specific MergeSort comparison counts, Karatsuba trivia.
+
+**Focuses on:**
+- Flow reductions: bipartite matching, node/vertex cuts, project selection, assignment with lower bounds, disjoint paths, multi-source/sink, image segmentation, baseball elimination
+- Residual graphs: forward + backward edges, min-cut recovery via residual BFS, "crucial edge" characterization
+- Reduction proof structure (forward + backward mappings, integrality)
+- MST cycle/cut properties, Dijkstra scaled vs shifted weights
+- DP recurrence design: choosing subproblem dimensions, handling blocking constraints, avoiding off-by-ones
+- Exchange arguments for greedy correctness / disproof
+- Master Theorem edge cases (Case 2 balanced, extra log factors, recursion-tree analysis)
 
 Configure a deck in the sidebar and click **Start**.
 
-> **Tip:** On the real exam you have ~120 min for ~40 pts worth of material. Budget ~1–2 min per MCQ/TF here.
+> **Tip:** ~60% of your study time should match the exam weighting. Use the sidebar
+> to focus drills on weaker topics when you spot them.
         """
     )
 
